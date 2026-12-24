@@ -127,4 +127,104 @@ describe('AuthGate hydration safety & redirect preservation (Review Focus #4)', 
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(queryClient.getQueryData(['profile', 'user-1'])).toBeUndefined();
   });
+
+  it('hydrates session immediately on signIn before onAuthStateChange fires and ignores stale getSession (#9)', async () => {
+    const user = userEvent.setup();
+    const queryClient = new QueryClient();
+    let resolveInitialGetSession!: (v: unknown) => void;
+    const initialGetSessionPromise = new Promise((res) => {
+      resolveInitialGetSession = res;
+    });
+
+    const signedInSession = {
+      user: { id: 'user-2', email: 'fresh@example.com' },
+    };
+
+    const fakeSupabase = {
+      auth: {
+        getSession: vi.fn().mockReturnValue(initialGetSessionPromise),
+        onAuthStateChange: vi.fn().mockReturnValue({
+          data: { subscription: { unsubscribe: vi.fn() } },
+        }),
+        signInWithPassword: vi.fn().mockResolvedValue({
+          data: { session: signedInSession, user: signedInSession.user },
+          error: null,
+        }),
+        signOut: vi.fn().mockResolvedValue({ error: null }),
+      },
+    };
+
+    function SignInProbe() {
+      const { user: currentUser, signIn } = useAuth();
+      return (
+        <div>
+          <span data-testid="probe-email">{currentUser?.email ?? 'none'}</span>
+          <button type="button" onClick={() => void signIn('fresh@example.com', 'password123')}>
+            Do Sign In
+          </button>
+        </div>
+      );
+    }
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider client={fakeSupabase as unknown as Parameters<typeof AuthProvider>[0]['client']}>
+          <SignInProbe />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Do Sign In' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('probe-email')).toHaveTextContent('fresh@example.com');
+    });
+
+    // Now resolve the stale initial getSession with null — must NOT wipe the fresh session!
+    resolveInitialGetSession({ data: { session: null }, error: null });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByTestId('probe-email')).toHaveTextContent('fresh@example.com');
+  });
+
+  it('catches rejected network exceptions in signIn instead of throwing unhandled rejections (#9)', async () => {
+    const user = userEvent.setup();
+    const queryClient = new QueryClient();
+    const fakeSupabase = {
+      auth: {
+        getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
+        onAuthStateChange: vi.fn().mockReturnValue({
+          data: { subscription: { unsubscribe: vi.fn() } },
+        }),
+        signInWithPassword: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+      },
+    };
+
+    function ErrorProbe() {
+      const { signIn } = useAuth();
+      return (
+        <button
+          type="button"
+          onClick={async () => {
+            const res = await signIn('a@b.com', 'pw123456');
+            document.body.setAttribute('data-auth-err', res.error ?? 'ok');
+          }}
+        >
+          Trigger Network Fail
+        </button>
+      );
+    }
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider client={fakeSupabase as unknown as Parameters<typeof AuthProvider>[0]['client']}>
+          <ErrorProbe />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Trigger Network Fail' }));
+    await waitFor(() => {
+      expect(document.body.getAttribute('data-auth-err')).toMatch(/unable|network|try again/i);
+    });
+    document.body.removeAttribute('data-auth-err');
+  });
 });

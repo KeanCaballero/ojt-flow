@@ -91,6 +91,12 @@ describeLive('M1 live Supabase RLS, immutability, column-guard & app_secrets iso
       .update({ auth_user_id: null })
       .eq('id', user.id);
     expect(authUidErr).not.toBeNull();
+
+    const { error: emailErr } = await client
+      .from('profiles')
+      .update({ email: 'spoofed@example.com' })
+      .eq('id', user.id);
+    expect(emailErr).not.toBeNull();
   });
 
   it('4. blocks authenticated users from accessing app_secrets.qr_session_secrets', async () => {

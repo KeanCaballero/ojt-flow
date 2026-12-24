@@ -1,10 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { findForbiddenSecretInText } from './secret-scanner.mjs';
 
 const DIST_DIR = resolve('dist');
 const MAX_INITIAL_JS_GZIP_BYTES = 220 * 1024;
-const FORBIDDEN_SECRET_MARKERS = [/service_role/i, /SUPABASE_SERVICE_ROLE_KEY/];
 
 function walkFiles(dir) {
   const files = [];
@@ -36,13 +36,12 @@ for (const file of allFiles) {
     continue;
   }
   const content = readFileSync(file, 'utf8');
-  for (const marker of FORBIDDEN_SECRET_MARKERS) {
-    if (marker.test(content)) {
-      fail(`Forbidden secret marker ${marker} found in ${file}`);
-    }
+  const violation = findForbiddenSecretInText(content);
+  if (violation) {
+    fail(`${violation} found in ${file}`);
   }
 }
-console.log('[verify:build] PASS: Zero secret markers across dist/.');
+console.log('[verify:build] PASS: Zero plaintext, sb_secret_, or encoded JWT secrets across dist/.');
 
 // 2. Initial JS bundle gzipped budget (< 220 KB)
 const indexHtmlPath = join(DIST_DIR, 'index.html');

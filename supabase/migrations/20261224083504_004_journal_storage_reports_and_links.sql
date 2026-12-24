@@ -34,11 +34,13 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
-  IF current_setting('app.trusted_mutation', true) <> 'true' THEN
-    IF NEW.user_id IS DISTINCT FROM OLD.user_id
+  IF current_setting('app.trusted_mutation', true) IS DISTINCT FROM 'true' THEN
+    IF NEW.id IS DISTINCT FROM OLD.id
+       OR NEW.user_id IS DISTINCT FROM OLD.user_id
        OR NEW.placement_id IS DISTINCT FROM OLD.placement_id
        OR NEW.entry_date IS DISTINCT FROM OLD.entry_date
-       OR NEW.client_entry_id IS DISTINCT FROM OLD.client_entry_id THEN
+       OR NEW.client_entry_id IS DISTINCT FROM OLD.client_entry_id
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
       RAISE EXCEPTION 'Cannot mutate immutable ownership or identity columns on daily_accomplishments'
         USING ERRCODE = '42501';
     END IF;
@@ -134,7 +136,12 @@ CREATE TABLE IF NOT EXISTS public.report_templates (
   ),
   config jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT chk_report_templates_exclusive_owner CHECK (
+    (is_system_default = true AND owner_user_id IS NULL AND organization_id IS NULL)
+    OR (is_system_default = false AND owner_user_id IS NOT NULL AND organization_id IS NULL)
+    OR (is_system_default = false AND owner_user_id IS NULL AND organization_id IS NOT NULL)
+  )
 );
 
 CREATE INDEX IF NOT EXISTS idx_report_templates_owner

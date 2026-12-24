@@ -80,7 +80,7 @@ BEGIN
     v_full_name := COALESCE(NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''), 'Intern');
   END IF;
 
-  v_privacy_accepted := COALESCE((NEW.raw_user_meta_data->>'privacy_accepted')::boolean, false);
+  v_privacy_accepted := LOWER(COALESCE(NEW.raw_user_meta_data->>'privacy_accepted', '')) IN ('true', 't', '1');
 
   INSERT INTO public.profiles (
     id,
@@ -111,3 +111,27 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW
   EXECUTE FUNCTION public.handle_new_user();
+
+-- Sync verified auth.users.email changes into public.profiles automatically
+CREATE OR REPLACE FUNCTION public.sync_profile_email_from_auth()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NEW.email IS DISTINCT FROM OLD.email AND NEW.email IS NOT NULL THEN
+    PERFORM set_config('app.trusted_mutation', 'true', true);
+    UPDATE public.profiles
+    SET email = NEW.email, updated_at = now()
+    WHERE auth_user_id = NEW.id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_email_updated ON auth.users;
+CREATE TRIGGER on_auth_user_email_updated
+  AFTER UPDATE OF email ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.sync_profile_email_from_auth();

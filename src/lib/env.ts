@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 export interface ClientEnv {
   supabaseUrl: string;
   supabasePublishableKey: string;
@@ -11,9 +9,37 @@ export type ParseClientEnvResult =
   | { ok: true; env: ClientEnv }
   | { ok: false; missingKeys: string[]; reason?: string };
 
-const urlSchema = z.string().url();
-
 const FORBIDDEN_ROLE_TOKEN = ['service', 'role'].join('_');
+const PLACEHOLDER_KEY_PATTERNS = [
+  /^(your[-_]|placeholder|changeme|replace[-_]?me|paste[-_])/i,
+  /^<.*>$/,
+];
+const PLACEHOLDER_HOST_PATTERNS = [
+  /^your[-_]?project\./i,
+  /^example\.supabase\.co$/i,
+  /placeholder/i,
+  /[<>]/,
+];
+
+function parseHttpUrl(value: string): URL | null {
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function looksLikePlaceholderHost(hostname: string): boolean {
+  return PLACEHOLDER_HOST_PATTERNS.some((pattern) => pattern.test(hostname));
+}
+
+function looksLikePlaceholderKey(key: string): boolean {
+  return key.length < 12 || PLACEHOLDER_KEY_PATTERNS.some((pattern) => pattern.test(key));
+}
 
 function looksLikeServerSecretKey(key: string): boolean {
   const lower = key.toLowerCase();
@@ -40,7 +66,9 @@ function looksLikeServerSecretKey(key: string): boolean {
   return false;
 }
 
-export function parseClientEnv(raw: Record<string, string | boolean | undefined>): ParseClientEnvResult {
+export function parseClientEnv(
+  raw: Record<string, string | boolean | undefined>,
+): ParseClientEnvResult {
   const supabaseUrl = typeof raw.VITE_SUPABASE_URL === 'string' ? raw.VITE_SUPABASE_URL.trim() : '';
   const supabasePublishableKey =
     typeof raw.VITE_SUPABASE_PUBLISHABLE_KEY === 'string'
@@ -65,11 +93,12 @@ export function parseClientEnv(raw: Record<string, string | boolean | undefined>
     };
   }
 
-  if (!urlSchema.safeParse(supabaseUrl).success) {
+  const parsedSupabaseUrl = parseHttpUrl(supabaseUrl);
+  if (!parsedSupabaseUrl || looksLikePlaceholderHost(parsedSupabaseUrl.hostname)) {
     return {
       ok: false,
       missingKeys: ['VITE_SUPABASE_URL'],
-      reason: 'VITE_SUPABASE_URL must be a valid http(s) URL.',
+      reason: 'VITE_SUPABASE_URL must be a valid non-placeholder http(s) URL.',
     };
   }
 
@@ -81,9 +110,18 @@ export function parseClientEnv(raw: Record<string, string | boolean | undefined>
     };
   }
 
+  if (looksLikePlaceholderKey(supabasePublishableKey)) {
+    return {
+      ok: false,
+      missingKeys: ['VITE_SUPABASE_PUBLISHABLE_KEY'],
+      reason: 'VITE_SUPABASE_PUBLISHABLE_KEY appears to be an unconfigured placeholder value.',
+    };
+  }
+
+  const parsedAppUrl = appUrlRaw ? parseHttpUrl(appUrlRaw) : null;
   const appUrl =
-    appUrlRaw && urlSchema.safeParse(appUrlRaw).success
-      ? appUrlRaw
+    parsedAppUrl && !looksLikePlaceholderHost(parsedAppUrl.hostname)
+      ? parsedAppUrl.origin
       : typeof window !== 'undefined'
         ? window.location.origin
         : 'http://localhost:5173';
@@ -91,7 +129,7 @@ export function parseClientEnv(raw: Record<string, string | boolean | undefined>
   return {
     ok: true,
     env: {
-      supabaseUrl,
+      supabaseUrl: parsedSupabaseUrl.origin,
       supabasePublishableKey,
       appUrl,
       enableGoogleAuth: googleFlag,

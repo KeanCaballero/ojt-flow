@@ -76,6 +76,36 @@ describe('Client environment parsing & EnvErrorScreen (Review Focus #1)', () => 
     expect(jwtLeaked.ok).toBe(false);
   });
 
+  it('rejects non-http(s) URL schemes and placeholder URLs or keys (#7)', () => {
+    expect(
+      parseClientEnv({
+        VITE_SUPABASE_URL: 'ftp://demo.supabase.co',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_real_key_123456',
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      parseClientEnv({
+        VITE_SUPABASE_URL: 'https://your-project.supabase.co',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_real_key_123456',
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      parseClientEnv({
+        VITE_SUPABASE_URL: 'https://demo.supabase.co',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'your-publishable-key',
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      parseClientEnv({
+        VITE_SUPABASE_URL: 'https://demo.supabase.co',
+        VITE_SUPABASE_PUBLISHABLE_KEY: '<paste-key-here>',
+      }).ok,
+    ).toBe(false);
+  });
+
   it('renders calm setup guidance in EnvErrorScreen without stack traces', () => {
     render(<EnvErrorScreen missingKeys={['VITE_SUPABASE_URL']} />);
     expect(screen.getByRole('heading', { name: /environment setup required/i })).toBeInTheDocument();

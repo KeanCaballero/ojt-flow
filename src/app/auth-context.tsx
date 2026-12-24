@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -45,28 +46,32 @@ export function AuthProvider({ children, client }: AuthProviderProps) {
   const supabase = useMemo(() => client ?? getSupabaseClient(), [client]);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // Prevents stale initial getSession() resolution from overwriting a fresher auth action or event
+  const hasFreshSessionUpdateRef = useRef(false);
 
   useEffect(() => {
     let active = true;
-
-    void supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (!active) return;
-        setSession(data.session ?? null);
-        setIsLoading(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setSession(null);
-        setIsLoading(false);
-      });
+    hasFreshSessionUpdateRef.current = false;
 
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
+      hasFreshSessionUpdateRef.current = true;
       setSession(nextSession ?? null);
       setIsLoading(false);
     });
+
+    void supabase.auth
+      .getSession()
+      .then(({ data: sessionData }) => {
+        if (!active || hasFreshSessionUpdateRef.current) return;
+        setSession(sessionData.session ?? null);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        if (!active || hasFreshSessionUpdateRef.current) return;
+        setSession(null);
+        setIsLoading(false);
+      });
 
     return () => {
       active = false;
@@ -76,11 +81,24 @@ export function AuthProvider({ children, client }: AuthProviderProps) {
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<AuthActionResult> => {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        return { error: 'Invalid email or password. Please check your credentials and try again.' };
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          return {
+            error: 'Invalid email or password. Please check your credentials and try again.',
+          };
+        }
+        if (data?.session) {
+          hasFreshSessionUpdateRef.current = true;
+          setSession(data.session);
+          setIsLoading(false);
+        }
+        return { error: null };
+      } catch {
+        return {
+          error: 'Unable to reach the sign-in service. Check your connection and try again.',
+        };
       }
-      return { error: null };
     },
     [supabase],
   );
@@ -91,52 +109,70 @@ export function AuthProvider({ children, client }: AuthProviderProps) {
       email: string;
       password: string;
     }): Promise<AuthActionResult> => {
-      const env = getClientEnv();
-      const { data, error } = await supabase.auth.signUp({
-        email: params.email,
-        password: params.password,
-        options: {
-          emailRedirectTo: env ? `${env.appUrl}/app` : undefined,
-          data: {
-            full_name: params.fullName,
-            privacy_accepted: true,
+      try {
+        const env = getClientEnv();
+        const { data, error } = await supabase.auth.signUp({
+          email: params.email,
+          password: params.password,
+          options: {
+            emailRedirectTo: env ? `${env.appUrl}/app` : undefined,
+            data: {
+              full_name: params.fullName,
+              privacy_accepted: true,
+            },
           },
-        },
-      });
-      if (error) {
+        });
+        if (error) {
+          return {
+            error: 'Unable to create your account right now. Please check your details and try again.',
+          };
+        }
+        if (data?.session) {
+          hasFreshSessionUpdateRef.current = true;
+          setSession(data.session);
+          setIsLoading(false);
+        }
         return {
-          error: 'Unable to create your account right now. Please check your details and try again.',
+          error: null,
+          needsEmailConfirmation: !data?.session,
+        };
+      } catch {
+        return {
+          error: 'Unable to create your account right now. Check your connection and try again.',
         };
       }
-      return {
-        error: null,
-        needsEmailConfirmation: !data.session,
-      };
     },
     [supabase],
   );
 
   const signInWithGoogle = useCallback(async (): Promise<AuthActionResult> => {
-    const env = getClientEnv();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: env ? `${env.appUrl}/app` : undefined,
-      },
-    });
-    if (error) {
-      return { error: 'Unable to start Google sign-in right now.' };
+    try {
+      const env = getClientEnv();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: env ? `${env.appUrl}/app` : undefined,
+        },
+      });
+      if (error) {
+        return { error: 'Unable to start Google sign-in right now.' };
+      }
+      return { error: null };
+    } catch {
+      return { error: 'Unable to start Google sign-in right now. Check your connection.' };
     }
-    return { error: null };
   }, [supabase]);
 
   const resetPasswordForEmail = useCallback(
     async (email: string): Promise<AuthActionResult> => {
-      const env = getClientEnv();
-      await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: env ? `${env.appUrl}/auth/reset-password` : undefined,
-      });
-      // Always return generic success to avoid email enumeration
+      try {
+        const env = getClientEnv();
+        await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: env ? `${env.appUrl}/auth/reset-password` : undefined,
+        });
+      } catch {
+        // Return generic success to prevent email enumeration and avoid unhandled rejection
+      }
       return { error: null };
     },
     [supabase],
@@ -144,13 +180,19 @@ export function AuthProvider({ children, client }: AuthProviderProps) {
 
   const updatePassword = useCallback(
     async (password: string): Promise<AuthActionResult> => {
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) {
+      try {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) {
+          return {
+            error: 'Could not update your password. Request a fresh reset link and try again.',
+          };
+        }
+        return { error: null };
+      } catch {
         return {
-          error: 'Could not update your password. Request a fresh reset link and try again.',
+          error: 'Could not update your password right now. Check your connection and try again.',
         };
       }
-      return { error: null };
     },
     [supabase],
   );
@@ -158,9 +200,13 @@ export function AuthProvider({ children, client }: AuthProviderProps) {
   const signOut = useCallback(async () => {
     try {
       await supabase.auth.signOut();
+    } catch {
+      // Always clear local session and query cache even if network sign-out fails
     } finally {
+      hasFreshSessionUpdateRef.current = true;
       queryClient.clear();
       setSession(null);
+      setIsLoading(false);
     }
   }, [queryClient, supabase]);
 

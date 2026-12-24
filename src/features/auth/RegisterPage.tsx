@@ -88,6 +88,14 @@ export function RegisterPage() {
     navigate('/app', { replace: true });
   };
 
+  const handleGoogleSignIn = async () => {
+    setFormError(null);
+    const result = await signInWithGoogle();
+    if (result.error) {
+      setFormError(result.error);
+    }
+  };
+
   if (verificationSent) {
     return (
       <AuthLayout
@@ -241,7 +249,7 @@ export function RegisterPage() {
             </div>
             <Button
               variant="secondary"
-              onClick={() => void signInWithGoogle()}
+              onClick={() => void handleGoogleSignIn()}
               className="w-full"
             >
               Continue with Google

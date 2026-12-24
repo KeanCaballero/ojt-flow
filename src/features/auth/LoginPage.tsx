@@ -12,7 +12,11 @@ export function LoginPage() {
   const { user, isLoading, signIn, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/app';
+  const rawFrom = (location.state as { from?: unknown } | null)?.from;
+  const from =
+    typeof rawFrom === 'string' && rawFrom.startsWith('/') && !rawFrom.startsWith('//')
+      ? rawFrom
+      : '/app';
   const enableGoogleAuth = getClientEnv()?.enableGoogleAuth ?? false;
 
   const [email, setEmail] = useState('');

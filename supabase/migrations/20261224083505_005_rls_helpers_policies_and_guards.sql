@@ -31,10 +31,15 @@ AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.supervisor_assignments sa
+    JOIN public.ojt_placements p
+      ON p.id = sa.placement_id
+     AND p.organization_id = sa.organization_id
+     AND p.user_id = sa.intern_user_id
     JOIN public.organization_members m
       ON m.organization_id = sa.organization_id
      AND m.user_id = sa.supervisor_user_id
      AND m.status = 'active'
+     AND m.role IN ('supervisor', 'org_admin')
     WHERE sa.placement_id = p_placement_id
       AND sa.supervisor_user_id = (SELECT auth.uid())
       AND sa.is_active = true
@@ -72,7 +77,7 @@ AS $$
         private.is_org_member(o.id, ARRAY['org_admin'])
         OR (
           private.is_org_member(o.id, ARRAY['supervisor'])
-          AND COALESCE((o.settings->>'allow_supervisor_qr')::boolean, false) = true
+          AND LOWER(COALESCE(o.settings->>'allow_supervisor_qr', '')) = 'true'
         )
       )
   );
@@ -174,6 +179,7 @@ BEGIN
 
   IF NEW.id IS DISTINCT FROM OLD.id
      OR NEW.auth_user_id IS DISTINCT FROM OLD.auth_user_id
+     OR NEW.email IS DISTINCT FROM OLD.email
      OR NEW.deleted_at IS DISTINCT FROM OLD.deleted_at
      OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
     RAISE EXCEPTION 'Cannot directly modify protected profile columns'
@@ -214,7 +220,7 @@ BEGIN
   END IF;
 
   v_uid := (SELECT auth.uid());
-  v_is_owner := (OLD.user_id = v_uid);
+  v_is_owner := COALESCE(OLD.user_id = v_uid, false);
   v_is_org_admin := (
     OLD.organization_id IS NOT NULL
     AND private.is_org_member(OLD.organization_id, ARRAY['org_admin'])
@@ -323,7 +329,8 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF NEW.placement_id IS DISTINCT FROM OLD.placement_id
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.placement_id IS DISTINCT FROM OLD.placement_id
      OR NEW.user_id IS DISTINCT FROM OLD.user_id
      OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
      OR NEW.business_date IS DISTINCT FROM OLD.business_date
@@ -333,7 +340,8 @@ BEGIN
      OR NEW.reason IS DISTINCT FROM OLD.reason
      OR NEW.reviewed_by IS DISTINCT FROM OLD.reviewed_by
      OR NEW.review_comment IS DISTINCT FROM OLD.review_comment
-     OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at THEN
+     OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
     RAISE EXCEPTION 'Cannot alter fields when withdrawing a correction request' USING ERRCODE = '42501';
   END IF;
 
@@ -356,7 +364,12 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF NEW.organization_id IS DISTINCT FROM OLD.organization_id
+  IF OLD.is_active <> true THEN
+    RAISE EXCEPTION 'QR session is already inactive or revoked' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
      OR NEW.created_by IS DISTINCT FROM OLD.created_by
      OR NEW.label IS DISTINCT FROM OLD.label
      OR NEW.mode IS DISTINCT FROM OLD.mode
@@ -364,6 +377,7 @@ BEGIN
      OR NEW.allowed_actions IS DISTINCT FROM OLD.allowed_actions
      OR NEW.starts_at IS DISTINCT FROM OLD.starts_at
      OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at
      OR NEW.is_active <> false
      OR NEW.revoked_at IS NULL THEN
     RAISE EXCEPTION 'Client updates on qr_sessions may only revoke an active session' USING ERRCODE = '42501';
@@ -393,13 +407,15 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF NEW.organization_id IS DISTINCT FROM OLD.organization_id
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
      OR NEW.email IS DISTINCT FROM OLD.email
      OR NEW.invited_role IS DISTINCT FROM OLD.invited_role
      OR NEW.token_hash IS DISTINCT FROM OLD.token_hash
      OR NEW.invited_by IS DISTINCT FROM OLD.invited_by
      OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
-     OR NEW.accepted_at IS DISTINCT FROM OLD.accepted_at THEN
+     OR NEW.accepted_at IS DISTINCT FROM OLD.accepted_at
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
     RAISE EXCEPTION 'Cannot modify immutable columns on organization_invitations' USING ERRCODE = '42501';
   END IF;
 
@@ -422,7 +438,12 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF NEW.placement_id IS DISTINCT FROM OLD.placement_id
+  IF OLD.revoked_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Verification share link is already revoked' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.placement_id IS DISTINCT FROM OLD.placement_id
      OR NEW.user_id IS DISTINCT FROM OLD.user_id
      OR NEW.token_hash IS DISTINCT FROM OLD.token_hash
      OR NEW.label IS DISTINCT FROM OLD.label
@@ -431,6 +452,7 @@ BEGIN
      OR NEW.include_shared_journal IS DISTINCT FROM OLD.include_shared_journal
      OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
      OR NEW.view_count IS DISTINCT FROM OLD.view_count
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at
      OR NEW.revoked_at IS NULL THEN
     RAISE EXCEPTION 'Client updates on verification_share_links may only set revoked_at'
       USING ERRCODE = '42501';
@@ -444,6 +466,65 @@ CREATE TRIGGER trg_verification_share_links_column_guard
   BEFORE UPDATE ON public.verification_share_links
   FOR EACH ROW
   EXECUTE FUNCTION public.guard_verification_share_links_update();
+
+-- Prevent retargeting supervisor_assignments to another placement/org/intern on UPDATE
+CREATE OR REPLACE FUNCTION public.guard_supervisor_assignments_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF current_setting('app.trusted_mutation', true) = 'true' THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
+     OR NEW.placement_id IS DISTINCT FROM OLD.placement_id
+     OR NEW.intern_user_id IS DISTINCT FROM OLD.intern_user_id
+     OR NEW.supervisor_user_id IS DISTINCT FROM OLD.supervisor_user_id
+     OR NEW.assigned_by IS DISTINCT FROM OLD.assigned_by
+     OR NEW.assigned_at IS DISTINCT FROM OLD.assigned_at THEN
+    RAISE EXCEPTION 'Cannot modify immutable binding columns on supervisor_assignments'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_supervisor_assignments_column_guard
+  BEFORE UPDATE ON public.supervisor_assignments
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_supervisor_assignments_update();
+
+-- Prevent retargeting accomplishment_comments onto another accomplishment on UPDATE
+CREATE OR REPLACE FUNCTION public.guard_accomplishment_comments_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF current_setting('app.trusted_mutation', true) = 'true' THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.accomplishment_id IS DISTINCT FROM OLD.accomplishment_id
+     OR NEW.author_id IS DISTINCT FROM OLD.author_id
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'Cannot modify immutable ownership or target columns on accomplishment_comments'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_accomplishment_comments_column_guard
+  BEFORE UPDATE ON public.accomplishment_comments
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_accomplishment_comments_update();
 
 -- Auto-write audit_logs whenever an intern creates a Personal Mode self-adjustment
 CREATE OR REPLACE FUNCTION public.audit_personal_adjustment_insert()
@@ -739,12 +820,47 @@ CREATE POLICY supervisor_assignments_select_scoped ON public.supervisor_assignme
 
 CREATE POLICY supervisor_assignments_insert_admin ON public.supervisor_assignments
   FOR INSERT TO authenticated
-  WITH CHECK (private.is_org_member(organization_id, ARRAY['org_admin']));
+  WITH CHECK (
+    private.is_org_member(organization_id, ARRAY['org_admin'])
+    AND assigned_by = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1
+      FROM public.ojt_placements p
+      WHERE p.id = supervisor_assignments.placement_id
+        AND p.organization_id = supervisor_assignments.organization_id
+        AND p.user_id = supervisor_assignments.intern_user_id
+        AND p.org_detached_at IS NULL
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM public.organization_members sm
+      WHERE sm.organization_id = supervisor_assignments.organization_id
+        AND sm.user_id = supervisor_assignments.supervisor_user_id
+        AND sm.status = 'active'
+        AND sm.role IN ('supervisor', 'org_admin')
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM public.organization_members im
+      WHERE im.organization_id = supervisor_assignments.organization_id
+        AND im.user_id = supervisor_assignments.intern_user_id
+        AND im.status = 'active'
+    )
+  );
 
 CREATE POLICY supervisor_assignments_update_admin ON public.supervisor_assignments
   FOR UPDATE TO authenticated
   USING (private.is_org_member(organization_id, ARRAY['org_admin']))
-  WITH CHECK (private.is_org_member(organization_id, ARRAY['org_admin']));
+  WITH CHECK (
+    private.is_org_member(organization_id, ARRAY['org_admin'])
+    AND EXISTS (
+      SELECT 1
+      FROM public.ojt_placements p
+      WHERE p.id = supervisor_assignments.placement_id
+        AND p.organization_id = supervisor_assignments.organization_id
+        AND p.user_id = supervisor_assignments.intern_user_id
+    )
+  );
 
 -- 4.9 qr_sessions
 CREATE POLICY qr_sessions_select_scoped ON public.qr_sessions
@@ -916,6 +1032,7 @@ CREATE POLICY daily_accomplishments_update_own ON public.daily_accomplishments
       SELECT 1
       FROM public.ojt_placements p
       WHERE p.id = daily_accomplishments.placement_id
+        AND p.user_id = (SELECT auth.uid())
         AND p.org_detached_at IS NULL
     )
   )
@@ -925,6 +1042,7 @@ CREATE POLICY daily_accomplishments_update_own ON public.daily_accomplishments
       SELECT 1
       FROM public.ojt_placements p
       WHERE p.id = daily_accomplishments.placement_id
+        AND p.user_id = (SELECT auth.uid())
         AND p.org_detached_at IS NULL
     )
   );
@@ -1040,15 +1158,23 @@ CREATE POLICY report_templates_update_scoped ON public.report_templates
   USING (
     is_system_default = false
     AND (
-      owner_user_id = (SELECT auth.uid())
-      OR (organization_id IS NOT NULL AND private.is_org_member(organization_id, ARRAY['org_admin']))
+      (owner_user_id = (SELECT auth.uid()) AND organization_id IS NULL)
+      OR (
+        organization_id IS NOT NULL
+        AND owner_user_id IS NULL
+        AND private.is_org_member(organization_id, ARRAY['org_admin'])
+      )
     )
   )
   WITH CHECK (
     is_system_default = false
     AND (
-      owner_user_id = (SELECT auth.uid())
-      OR (organization_id IS NOT NULL AND private.is_org_member(organization_id, ARRAY['org_admin']))
+      (owner_user_id = (SELECT auth.uid()) AND organization_id IS NULL)
+      OR (
+        organization_id IS NOT NULL
+        AND owner_user_id IS NULL
+        AND private.is_org_member(organization_id, ARRAY['org_admin'])
+      )
     )
   );
 
@@ -1127,15 +1253,16 @@ CREATE POLICY ojt_attachments_insert_owner ON storage.objects
   FOR INSERT TO authenticated
   WITH CHECK (
     bucket_id = 'ojt-attachments'
-    AND name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}/[^/]+$'
+    AND name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[^/]+$'
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
     AND EXISTS (
       SELECT 1
       FROM public.daily_accomplishments da
       JOIN public.ojt_placements p ON p.id = da.placement_id
-      WHERE da.id = ((storage.foldername(name))[3])::uuid
-        AND da.placement_id = ((storage.foldername(name))[2])::uuid
+      WHERE da.id::text = (storage.foldername(name))[3]
+        AND da.placement_id::text = (storage.foldername(name))[2]
         AND da.user_id = (SELECT auth.uid())
+        AND p.user_id = (SELECT auth.uid())
         AND p.org_detached_at IS NULL
     )
   );
@@ -1164,17 +1291,30 @@ CREATE POLICY ojt_attachments_update_owner ON storage.objects
   USING (
     bucket_id = 'ojt-attachments'
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    AND EXISTS (
+      SELECT 1
+      FROM public.daily_accomplishments da
+      JOIN public.ojt_placements p ON p.id = da.placement_id
+      WHERE da.id::text = (storage.foldername(name))[3]
+        AND da.placement_id::text = (storage.foldername(name))[2]
+        AND da.user_id = (SELECT auth.uid())
+        AND p.user_id = (SELECT auth.uid())
+        AND p.org_detached_at IS NULL
+    )
   )
   WITH CHECK (
     bucket_id = 'ojt-attachments'
-    AND name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}/[^/]+$'
+    AND name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[^/]+$'
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
     AND EXISTS (
       SELECT 1
       FROM public.daily_accomplishments da
-      WHERE da.id = ((storage.foldername(name))[3])::uuid
-        AND da.placement_id = ((storage.foldername(name))[2])::uuid
+      JOIN public.ojt_placements p ON p.id = da.placement_id
+      WHERE da.id::text = (storage.foldername(name))[3]
+        AND da.placement_id::text = (storage.foldername(name))[2]
         AND da.user_id = (SELECT auth.uid())
+        AND p.user_id = (SELECT auth.uid())
+        AND p.org_detached_at IS NULL
     )
   );
 
@@ -1247,6 +1387,14 @@ BEGIN
       pr.student_id_number,
       'assigned_intern'::text AS peer_relationship
     FROM public.supervisor_assignments sa
+    JOIN public.ojt_placements p
+      ON p.id = sa.placement_id
+     AND p.organization_id = p_org_id
+     AND p.user_id = sa.intern_user_id
+    JOIN public.organization_members om
+      ON om.organization_id = p_org_id
+     AND om.user_id = sa.intern_user_id
+     AND om.status = 'active'
     JOIN public.profiles pr ON pr.id = sa.intern_user_id
     WHERE sa.organization_id = p_org_id
       AND sa.supervisor_user_id = v_uid
@@ -1266,6 +1414,15 @@ BEGIN
     NULL::text AS student_id_number,
     'assigned_supervisor'::text AS peer_relationship
   FROM public.supervisor_assignments sa
+  JOIN public.ojt_placements p
+    ON p.id = sa.placement_id
+   AND p.organization_id = p_org_id
+   AND p.user_id = v_uid
+  JOIN public.organization_members sm
+    ON sm.organization_id = p_org_id
+   AND sm.user_id = sa.supervisor_user_id
+   AND sm.status = 'active'
+   AND sm.role IN ('supervisor', 'org_admin')
   JOIN public.profiles pr ON pr.id = sa.supervisor_user_id
   WHERE sa.organization_id = p_org_id
     AND sa.intern_user_id = v_uid
