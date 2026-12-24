@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Building2,
   Check,
   ChevronDown,
   Clock,
@@ -184,6 +185,21 @@ export function AppShell({ children }: { children?: ReactNode }) {
               {!sidebarCollapsed && <span>{label}</span>}
             </NavLink>
           ))}
+          <NavLink
+            to="/app/org"
+            className={({ isActive }) =>
+              cn(
+                'pressable flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition-colors',
+                sidebarCollapsed && 'justify-center px-0',
+                isActive
+                  ? 'bg-[var(--status-self-bg)] text-[var(--status-self-fg)]'
+                  : 'text-[var(--text-secondary)] hover-surface hover:text-[var(--text-primary)]',
+              )
+            }
+          >
+            <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {!sidebarCollapsed && <span>Organization</span>}
+          </NavLink>
         </nav>
 
         <div className="border-t border-[var(--border-hairline)] p-3">
@@ -219,9 +235,12 @@ export function AppShell({ children }: { children?: ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="hidden rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 text-xs font-medium text-[var(--status-self-fg)] sm:inline-flex">
-                Personal Mode
-              </span>
+              <Link
+                to="/app/org"
+                className="pressable hidden rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 text-xs font-medium text-[var(--status-self-fg)] sm:inline-flex"
+              >
+                {activePlacement?.organization_id ? 'Org Mode' : 'Personal Mode'}
+              </Link>
               <Button
                 variant="ghost"
                 size="icon"
