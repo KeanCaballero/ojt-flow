@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/app/auth-context';
 import { usePlacementAttendance } from '@/features/attendance/api';
+import { usePlacementJournalEntries } from '@/features/journal/api';
 import { usePlacements, useProfile, useUpcomingHolidays } from '@/features/placements/api';
 import { DashboardView } from './DashboardView';
 
@@ -27,6 +28,11 @@ export function DashboardPage() {
   const { data: holidays = [] } = useUpcomingHolidays(activePlacement?.timezone ?? profile?.timezone);
   const { data: attendanceBundle, isLoading: attendanceLoading } =
     usePlacementAttendance(activePlacement);
+  const { data: journalEntries = [] } = usePlacementJournalEntries(activePlacement?.id ?? null);
+  const todayLocalDate = attendanceBundle?.todayLocalDate ?? null;
+  const hasTodayJournal = Boolean(
+    todayLocalDate && journalEntries.some((e) => e.entry_date === todayLocalDate),
+  );
 
   if (profileLoading || placementsLoading) {
     return (
@@ -54,6 +60,7 @@ export function DashboardPage() {
       upcomingHolidays={holidays}
       attendanceBundle={attendanceBundle ?? null}
       attendanceLoading={attendanceLoading}
+      hasTodayJournal={hasTodayJournal}
     />
   );
 }

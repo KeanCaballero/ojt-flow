@@ -5,7 +5,9 @@ import {
 } from '@shared/domain';
 import {
   ArrowRight,
+  BookOpen,
   CalendarDays,
+  CheckCircle2,
   Pencil,
   Plus,
   Sparkles,
@@ -43,6 +45,7 @@ export interface DashboardViewProps {
   upcomingHolidays: HolidayRow[];
   attendanceBundle?: PlacementAttendanceBundle | null;
   attendanceLoading?: boolean;
+  hasTodayJournal?: boolean;
 }
 
 export function DashboardView({
@@ -51,6 +54,7 @@ export function DashboardView({
   upcomingHolidays,
   attendanceBundle = null,
   attendanceLoading = false,
+  hasTodayJournal = false,
 }: DashboardViewProps) {
   const timezone = activePlacement?.timezone ?? DEFAULT_TIMEZONE;
   const [clock, setClock] = useState(() => formatLiveClock(timezone));
@@ -200,6 +204,43 @@ export function DashboardView({
           </CardContent>
         </Card>
       </div>
+
+      {/* Q4 Compact Today's Journal Nudge (cleanly below above-the-fold Shift Card + Progress) */}
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="flex items-center gap-3">
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${
+                hasTodayJournal
+                  ? 'bg-[var(--status-approved-bg)] text-[var(--status-approved-fg)]'
+                  : 'bg-[var(--status-self-bg)] text-[var(--status-self-fg)]'
+              }`}
+            >
+              {hasTodayJournal ? (
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <BookOpen className="h-5 w-5" aria-hidden="true" />
+              )}
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                {hasTodayJournal ? "Today's journal is logged" : "Log today's accomplishments"}
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                {hasTodayJournal
+                  ? 'Private by default — add proof screenshots or reflections anytime.'
+                  : 'Capture tasks, skills learned, and proof screenshots while fresh.'}
+              </p>
+            </div>
+          </div>
+          <Button variant={hasTodayJournal ? 'secondary' : 'primary'} size="sm" asChild>
+            <Link to="/app/journal">
+              {hasTodayJournal ? 'View / Edit Entry' : 'Write Entry'}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Upcoming PH Holidays */}
       <Card>
