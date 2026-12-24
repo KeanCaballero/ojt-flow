@@ -6,6 +6,7 @@ import {
 } from '@shared/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/app/auth-context';
+import { enqueuePendingJournal, isLikelyNetworkError } from '@/features/offline/outbox';
 import type { Database } from '@/lib/database.types';
 import { getSupabaseClient } from '@/lib/supabase';
 import { prepareAttachmentFile } from './compress';
@@ -81,6 +82,28 @@ export function useSaveJournalEntryMutation(placementId: string | null) {
         throw new Error(parsed.error.issues[0]?.message ?? 'Invalid journal entry.');
       }
 
+      const queueOffline = async () => {
+        await enqueuePendingJournal({
+          id: `${parsed.data.placementId}:${parsed.data.entryDate}`,
+          userId: user.id,
+          placementId: parsed.data.placementId,
+          entryDate: parsed.data.entryDate,
+          existingId: input.existingId ?? null,
+          existingVersion: input.existingVersion ?? null,
+          payload: parsed.data,
+          queuedAt: new Date().toISOString(),
+        });
+        return {
+          entry_date: parsed.data.entryDate,
+          version: (input.existingVersion ?? 0) + 1,
+          queuedOffline: true,
+        };
+      };
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return queueOffline();
+      }
+
       const supabase = getSupabaseClient();
 
       if (input.existingId && input.existingVersion) {
@@ -102,6 +125,9 @@ export function useSaveJournalEntryMutation(placementId: string | null) {
           .single();
 
         if (error) {
+          if (isLikelyNetworkError(error)) {
+            return queueOffline();
+          }
           if (error.message.includes('version_conflict')) {
             throw new Error(
               'This entry was updated on another device. Refresh to load the latest version.',
@@ -109,7 +135,7 @@ export function useSaveJournalEntryMutation(placementId: string | null) {
           }
           throw new Error(error.message);
         }
-        return updated;
+        return { ...updated, queuedOffline: false };
       }
 
       const { data: inserted, error } = await supabase
@@ -133,8 +159,13 @@ export function useSaveJournalEntryMutation(placementId: string | null) {
         .select('*')
         .single();
 
-      if (error) throw new Error(error.message);
-      return inserted;
+      if (error) {
+        if (isLikelyNetworkError(error)) {
+          return queueOffline();
+        }
+        throw new Error(error.message);
+      }
+      return { ...inserted, queuedOffline: false };
     },
     onSuccess: async () => {
       if (placementId) {

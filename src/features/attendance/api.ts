@@ -18,8 +18,15 @@ import {
   type AttendanceScheduleInput,
 } from '@shared/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/app/auth-context';
+import {
+  enqueuePendingPunch,
+  isLikelyNetworkError,
+  listPendingPunches,
+  OUTBOX_CHANGED_EVENT,
+  type PendingPunchItem,
+} from '@/features/offline/outbox';
 import type { PlacementWithSchedule } from '@/features/placements/types';
 import type { Database } from '@/lib/database.types';
 import { getSupabaseClient } from '@/lib/supabase';
@@ -131,6 +138,26 @@ export function usePlacementAttendance(
 ) {
   const { user } = useAuth();
   const placementId = placement?.id ?? null;
+  const [pendingPunches, setPendingPunches] = useState<PendingPunchItem[]>([]);
+
+  useEffect(() => {
+    if (!user || !placementId) {
+      setPendingPunches([]);
+      return;
+    }
+    let active = true;
+    const load = () => {
+      void listPendingPunches(user.id, placementId).then((rows) => {
+        if (active) setPendingPunches(rows);
+      });
+    };
+    load();
+    window.addEventListener(OUTBOX_CHANGED_EVENT, load);
+    return () => {
+      active = false;
+      window.removeEventListener(OUTBOX_CHANGED_EVENT, load);
+    };
+  }, [user, placementId]);
 
   const query = useQuery({
     queryKey: ['attendance', placementId],
@@ -207,10 +234,28 @@ export function usePlacementAttendance(
     const rangeEnd = options?.rangeEnd ?? todayLocalDate;
     const effectiveEnd = rangeEnd >= rangeStart ? rangeEnd : rangeStart;
 
+    const existingClientIds = new Set(query.data.rawEvents.map((e) => e.clientEventId));
+    const optimisticOfflineEvents: RawAttendanceEvent[] = pendingPunches
+      .filter((p) => !existingClientIds.has(p.clientEventId))
+      .map((p) => ({
+        id: `offline-${p.clientEventId}`,
+        clientEventId: p.clientEventId,
+        eventType: p.eventType,
+        captureMethod: 'offline_manual',
+        clientRecordedAt: p.clientRecordedAt,
+        serverReceivedAt: p.clientRecordedAt,
+        capturedLocalDate: p.capturedLocalDate,
+        isOfflineCaptured: true,
+        syncDriftSeconds: 0,
+        anomalyFlags: [],
+        notes: p.notes,
+      }));
+    const mergedRawEvents = [...query.data.rawEvents, ...optimisticOfflineEvents];
+
     const summary = calculatePlacementAttendance({
       placement: policy,
       schedules,
-      rawEvents: query.data.rawEvents,
+      rawEvents: mergedRawEvents,
       adjustments: query.data.adjustments,
       approvals: query.data.approvals,
       holidays: query.data.holidays,
@@ -236,12 +281,13 @@ export function usePlacementAttendance(
 
     return {
       ...query.data,
+      rawEvents: mergedRawEvents,
       schedules,
       summary,
       forecast,
       todayLocalDate,
     };
-  }, [placement, query.data, options?.rangeStart, options?.rangeEnd]);
+  }, [placement, query.data, pendingPunches, options?.rangeStart, options?.rangeEnd]);
 
   return {
     ...query,
@@ -272,7 +318,7 @@ export function usePlacementAuditLogs(placementId: string | null, enabled: boole
 
 interface SyncResponseItem {
   client_event_id: string;
-  status: 'inserted' | 'duplicate_idempotent' | 'rejected';
+  status: 'inserted' | 'duplicate_idempotent' | 'rejected' | 'queued_offline';
   reason?: string;
   anomaly_flags?: string[];
   flagged_prior_missing_out?: boolean;
@@ -294,54 +340,87 @@ const REJECTION_MESSAGES: Record<string, string> = {
   placement_not_found: 'Placement not found.',
 };
 
-export function useRecordPunchMutation(placementId: string | null) {
+export function useRecordPunchMutation(placementId: string | null, timezone = DEFAULT_TIMEZONE) {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (input: { eventType: EventType; notes?: string | null }) => {
-      if (!placementId) {
+      if (!placementId || !user) {
         throw new Error('No active placement selected.');
       }
-      const supabase = getSupabaseClient();
       const clientEventId = crypto.randomUUID();
       const clientRecordedAt = new Date().toISOString();
+      const capturedLocalDate = toLocalDateString(clientRecordedAt, timezone);
 
-      const { data, error } = await supabase.functions.invoke<SyncResponsePayload>(
-        'sync-offline-events',
-        {
-          body: {
-            events: [
-              {
-                client_event_id: clientEventId,
-                placement_id: placementId,
-                event_type: input.eventType,
-                capture_method: 'manual',
-                client_recorded_at: clientRecordedAt,
-                is_offline_captured: false,
-                notes: input.notes ?? null,
-              },
-            ],
+      const queueLocally = async (): Promise<SyncResponseItem> => {
+        await enqueuePendingPunch({
+          clientEventId,
+          userId: user.id,
+          placementId,
+          eventType: input.eventType,
+          clientRecordedAt,
+          capturedLocalDate,
+          notes: input.notes ?? null,
+          queuedAt: new Date().toISOString(),
+        });
+        return {
+          client_event_id: clientEventId,
+          status: 'queued_offline',
+        };
+      };
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return queueLocally();
+      }
+
+      const supabase = getSupabaseClient();
+      try {
+        const { data, error } = await supabase.functions.invoke<SyncResponsePayload>(
+          'sync-offline-events',
+          {
+            body: {
+              events: [
+                {
+                  client_event_id: clientEventId,
+                  placement_id: placementId,
+                  event_type: input.eventType,
+                  capture_method: 'manual',
+                  client_recorded_at: clientRecordedAt,
+                  is_offline_captured: false,
+                  notes: input.notes ?? null,
+                },
+              ],
+            },
           },
-        },
-      );
+        );
 
-      if (error) {
-        throw new Error(error.message || 'Failed to record punch. Please try again.');
-      }
+        if (error) {
+          if (isLikelyNetworkError(error)) {
+            return queueLocally();
+          }
+          throw new Error(error.message || 'Failed to record punch. Please try again.');
+        }
 
-      const first = data?.results?.[0];
-      if (!first) {
-        throw new Error('Unexpected response from attendance server.');
-      }
-      if (first.status === 'rejected') {
-        const friendly =
-          (first.reason && REJECTION_MESSAGES[first.reason]) ||
-          first.reason ||
-          'Punch could not be recorded.';
-        throw new Error(friendly);
-      }
+        const first = data?.results?.[0];
+        if (!first) {
+          throw new Error('Unexpected response from attendance server.');
+        }
+        if (first.status === 'rejected') {
+          const friendly =
+            (first.reason && REJECTION_MESSAGES[first.reason]) ||
+            first.reason ||
+            'Punch could not be recorded.';
+          throw new Error(friendly);
+        }
 
-      return first;
+        return first;
+      } catch (err) {
+        if (isLikelyNetworkError(err)) {
+          return queueLocally();
+        }
+        throw err;
+      }
     },
     onSuccess: async () => {
       if (placementId) {

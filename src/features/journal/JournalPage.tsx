@@ -261,7 +261,9 @@ export function JournalPage() {
       setDraftSavedAt(null);
       setFeedback({
         kind: 'ok',
-        text: `Saved journal for ${saved.entry_date} (v${saved.version}).`,
+        text: saved.queuedOffline
+          ? `Saved journal for ${saved.entry_date} offline — will sync automatically.`
+          : `Saved journal for ${saved.entry_date} (v${saved.version}).`,
       });
     } catch (err) {
       setFeedback({
