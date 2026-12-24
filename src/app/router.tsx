@@ -32,6 +32,9 @@ const AppShell = lazy(() =>
 const DashboardPage = lazy(() =>
   import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 );
+const AttendancePage = lazy(() =>
+  import('@/features/attendance/AttendancePage').then((m) => ({ default: m.AttendancePage })),
+);
 const PlacementFormPage = lazy(() =>
   import('@/features/placements/PlacementFormPage').then((m) => ({ default: m.PlacementFormPage })),
 );
@@ -105,7 +108,7 @@ export function AppRouter() {
             }
           >
             <Route index element={<DashboardPage />} />
-            <Route path="attendance" element={<MilestoneTabPage kind="attendance" />} />
+            <Route path="attendance" element={<AttendancePage />} />
             <Route path="journal" element={<MilestoneTabPage kind="journal" />} />
             <Route path="reports" element={<MilestoneTabPage kind="reports" />} />
             <Route path="profile" element={<ProfilePage />} />

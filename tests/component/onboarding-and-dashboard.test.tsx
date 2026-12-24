@@ -185,6 +185,6 @@ describe('M2 DashboardView Shift Card & empty state', () => {
     expect(screen.getByText('Acme Tech PH')).toBeInTheDocument();
     expect(screen.getByText(/0\.0 \/ 486 hrs/i)).toBeInTheDocument();
     expect(screen.getByText(/Christmas Day/)).toBeInTheDocument();
-    expect(screen.getByText(/live punching activates in m3/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /time in/i })).toBeInTheDocument();
   });
 });
