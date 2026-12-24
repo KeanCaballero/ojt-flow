@@ -14,7 +14,7 @@ test.describe('M1 Foundation Mobile & Desktop Smoke Suite', () => {
 
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: /every internship hour, recorded and provable\./i }),
+      page.getByRole('heading', { name: /your internship\. your hours\. your progress\./i }),
     ).toBeVisible();
 
     const hasOverflow = await page.evaluate(
@@ -22,7 +22,7 @@ test.describe('M1 Foundation Mobile & Desktop Smoke Suite', () => {
     );
     expect(hasOverflow).toBe(false);
 
-    // Interactive Shift Card sandbox (Q7)
+    // Interactive Shift Card sandbox + 3-tab showcase
     const timeInBtn = page.getByRole('button', { name: /^time in$/i });
     await expect(timeInBtn).toBeVisible();
     await timeInBtn.click();
@@ -31,6 +31,12 @@ test.describe('M1 Foundation Mobile & Desktop Smoke Suite', () => {
 
     await page.getByRole('button', { name: /^time out$/i }).click();
     await expect(page.getByText(/shift wrapped/i).first()).toBeVisible();
+
+    await page.getByRole('tab', { name: /accomplishment journal/i }).click();
+    await expect(page.getByText(/refactored dtr export query/i)).toBeVisible();
+
+    await page.getByRole('tab', { name: /philippine dtr/i }).click();
+    await expect(page.getByText(/daily time record/i).first()).toBeVisible();
 
     expect(errors).toEqual([]);
   });
