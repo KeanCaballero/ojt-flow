@@ -35,6 +35,7 @@ import { OfflineStatusBar } from '@/features/offline/OfflineStatusBar';
 import { usePlacements, useSetPrimaryPlacement } from '@/features/placements/api';
 import type { PlacementWithSchedule } from '@/features/placements/types';
 import { PwaInstallPrompt } from '@/features/pwa/PwaInstallPrompt';
+import { useSmartRemindersRunner } from '@/features/reminders/useSmartReminders';
 import { AppTour } from '@/features/tour/AppTour';
 import { triggerAppTourReplay } from '@/features/tour/tourEvents';
 import { cn } from '@/lib/cn';
@@ -169,6 +170,9 @@ export function AppShell({ children }: { children?: ReactNode }) {
     placements.find((p) => p.is_primary && p.status !== 'archived') ??
     placements.find((p) => p.status !== 'archived') ??
     null;
+
+  // M12 Smart Reminders background runner (holiday & weekend aware)
+  useSmartRemindersRunner(activePlacement);
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] md:flex">

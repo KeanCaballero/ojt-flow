@@ -1,6 +1,7 @@
 export * from './attendance';
 export * from './privacy';
 export * from './programs/catalog';
+export * from './reminders';
 export * from './reports';
 export * from './schedule/planned';
 export * from './schemas/auth';

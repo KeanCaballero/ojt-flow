@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Clock,
   FileSearch,
+  Flag,
   History,
   Sparkles,
 } from 'lucide-react';
@@ -513,10 +514,28 @@ export function AttendancePage() {
                 <div>
                   <h2 className="text-base font-semibold tracking-tight">{monthBounds.label}</h2>
                   <p className="text-[11px] text-[var(--text-secondary)]">
-                    Tap any date to view punches, void a wrong tap, or add make-up hours.
+                    Tap any date to inspect punches, void a wrong tap, or add make-up hours.
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
+                  {bundle?.forecast.estimatedCompletionDate && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        const [y, m] = bundle.forecast.estimatedCompletionDate!.split('-').map(Number);
+                        if (y && m) {
+                          setCalYear(y);
+                          setCalMonth(m - 1);
+                        }
+                      }}
+                      className="hidden text-[var(--accent-primary)] sm:inline-flex"
+                    >
+                      <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                      Target: {bundle.forecast.estimatedCompletionDate}
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     size="sm"
@@ -550,6 +569,35 @@ export function AttendancePage() {
                 </div>
               </div>
 
+              {/* Smart OJT Calendar Monthly KPI Strip */}
+              <div className="grid grid-cols-3 gap-2">
+                {(() => {
+                  const monthDays = calendarCells
+                    .map((c) => c.summary)
+                    .filter((s): s is DaySummary => Boolean(s));
+                  const monthCreditedMin = monthDays.reduce((acc, d) => acc + d.creditableMinutes, 0);
+                  const monthLoggedDays = monthDays.filter((d) => d.creditableMinutes > 0).length;
+                  const monthHolidays = monthDays.filter((d) => d.dayStatus === 'holiday').length;
+                  return [
+                    { label: 'Month Credited', value: formatMinutesShort(monthCreditedMin) },
+                    { label: 'Days Logged', value: `${monthLoggedDays}d` },
+                    { label: 'PH Holidays', value: `${monthHolidays}` },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2"
+                    >
+                      <p className="text-[10px] font-medium text-[var(--text-secondary)]">
+                        {item.label}
+                      </p>
+                      <p className="tabular-nums text-sm font-semibold text-[var(--text-primary)]">
+                        {item.value}
+                      </p>
+                    </div>
+                  ));
+                })()}
+              </div>
+
               <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-[var(--text-muted)] sm:gap-1.5">
                 {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
                   <div key={d} className="py-1">
@@ -558,7 +606,10 @@ export function AttendancePage() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+              <div
+                key={`${calYear}-${calMonth}`}
+                className="animate-panel-in grid grid-cols-7 gap-1 sm:gap-1.5"
+              >
                 {calendarCells.map((cell, idx) => {
                   if (!cell.date || !cell.dayNum) {
                     return <div key={`empty-${idx}`} className="h-13 sm:h-16" />;
@@ -566,6 +617,7 @@ export function AttendancePage() {
                   const day = cell.summary;
                   const badge = day ? STATUS_BADGE[day.dayStatus] : null;
                   const isToday = cell.date === bundle?.todayLocalDate;
+                  const isTargetEnd = cell.date === bundle?.forecast.estimatedCompletionDate;
                   const hasWarning =
                     day?.dayStatus === 'incomplete' || day?.dayStatus === 'needs_resolution';
                   const isQuietDay =
@@ -576,10 +628,12 @@ export function AttendancePage() {
                       key={cell.date}
                       type="button"
                       onClick={() => setSelectedDate(cell.date)}
-                      className={`pressable flex h-13 flex-col items-center justify-between rounded-[10px] border px-0.5 py-1.5 text-xs transition-colors sm:h-16 sm:rounded-[11px] sm:p-1.5 ${
+                      className={`pressable relative flex h-13 flex-col items-center justify-between rounded-[10px] border px-0.5 py-1.5 text-xs transition-[border-color,background-color,transform] duration-150 sm:h-16 sm:rounded-[11px] sm:p-1.5 ${
                         isToday
                           ? 'border-[var(--accent-primary)] bg-[var(--status-self-bg)]/25 ring-1 ring-[var(--accent-primary)]/40'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)]/45'
+                          : isTargetEnd
+                            ? 'border-[var(--accent-primary)]/70 bg-[var(--status-self-bg)]/35'
+                            : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)]/45'
                       }`}
                     >
                       <span
@@ -592,7 +646,12 @@ export function AttendancePage() {
                         {cell.dayNum}
                       </span>
 
-                      {day && badge && !isQuietDay ? (
+                      {isTargetEnd ? (
+                        <span className="inline-flex max-w-full items-center gap-0.5 truncate rounded-full bg-[var(--accent-primary)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--accent-primary-fg)] sm:text-[10px]">
+                          <Flag className="hidden h-2.5 w-2.5 sm:inline" aria-hidden="true" />
+                          Finish
+                        </span>
+                      ) : day && badge && !isQuietDay ? (
                         <span
                           className={`inline-flex max-w-full items-center gap-0.5 truncate rounded-full px-1 py-0.5 text-[9px] font-semibold sm:px-1.5 sm:text-[10px] ${badge.className}`}
                         >
@@ -627,7 +686,7 @@ export function AttendancePage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-[var(--accent-primary)]" aria-hidden="true" />
-                  PH Holiday
+                  PH Holiday / Finish Target
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-[var(--status-flagged-fg)]" aria-hidden="true" />

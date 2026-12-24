@@ -24,6 +24,7 @@ import { CourseProgramSelect } from '@/components/ui/CourseProgramSelect';
 import { Input } from '@/components/ui/Input';
 import { useTheme, type ThemePreference } from '@/components/ui/ThemeProvider';
 import { triggerAppTourReplay } from '@/features/tour/tourEvents';
+import { SmartRemindersCard } from '@/features/reminders/SmartRemindersCard';
 import {
   usePlacements,
   useProfile,
@@ -386,6 +387,9 @@ export function ProfilePage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* M12 Smart Reminders (PH Holiday-aware + .ics export) */}
+      <SmartRemindersCard />
 
       {/* M11 Personal Data Center (Export, Leave Organization, Permanent Account Deletion) */}
       <PersonalDataCenterCard />
