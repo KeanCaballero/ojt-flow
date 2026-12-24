@@ -1,11 +1,9 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
-@import "@fontsource-variable/newsreader";
 @import "./tokens.css";
 
 @theme inline {
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-subtle: var(--bg-subtle);
@@ -109,11 +107,7 @@
   animation: sheet-right-enter 260ms var(--ease-drawer) forwards;
 }
 
-.font-display {
-  font-family: var(--font-display);
-}
-
-@keyframes editorial-rise {
+@keyframes hero-rise {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -124,23 +118,107 @@
   }
 }
 
-.animate-editorial-in {
-  animation: editorial-rise 280ms var(--ease-out) both;
+/* Emil Kowalski blur-bridged panel crossfade for seamless tab transitions */
+@keyframes panel-crossfade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+    filter: blur(1.5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0px);
+  }
 }
 
-.animate-editorial-delay-1 {
-  animation: editorial-rise 280ms var(--ease-out) 60ms both;
+@keyframes live-dot-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.86);
+  }
 }
 
-.animate-editorial-delay-2 {
-  animation: editorial-rise 280ms var(--ease-out) 110ms both;
+.animate-hero-in {
+  animation: hero-rise 260ms var(--ease-out) both;
+}
+
+.animate-hero-delay-1 {
+  animation: hero-rise 260ms var(--ease-out) 55ms both;
+}
+
+.animate-hero-delay-2 {
+  animation: hero-rise 260ms var(--ease-out) 105ms both;
+}
+
+.animate-hero-delay-3 {
+  animation: hero-rise 260ms var(--ease-out) 155ms both;
+}
+
+.animate-hero-delay-4 {
+  animation: hero-rise 280ms var(--ease-out) 210ms both;
+}
+
+.animate-panel-in {
+  animation: panel-crossfade 210ms var(--ease-out) both;
+}
+
+.animate-live-dot {
+  animation: live-dot-pulse 2.2s ease-in-out infinite;
+}
+
+/* Scroll-triggered reveal (GPU transform + opacity only) */
+.reveal-base {
+  transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
+}
+
+.reveal-hidden {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Fine-pointer gated hover lift for bento cards (no sticky hover on touch) */
+.bento-card {
+  transition: transform 200ms var(--ease-out), border-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bento-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent-primary) 35%, var(--border-hairline));
+  }
+}
+
+/* Smooth circular ring stroke animation */
+.ring-progress {
+  transition: stroke-dashoffset 480ms var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-editorial-in,
-  .animate-editorial-delay-1,
-  .animate-editorial-delay-2 {
+  .animate-hero-in,
+  .animate-hero-delay-1,
+  .animate-hero-delay-2,
+  .animate-hero-delay-3,
+  .animate-hero-delay-4,
+  .animate-panel-in,
+  .animate-live-dot {
     animation: none;
+  }
+  .reveal-hidden {
+    opacity: 1;
+    transform: none;
+  }
+  .bento-card:hover {
+    transform: none;
   }
 }
 

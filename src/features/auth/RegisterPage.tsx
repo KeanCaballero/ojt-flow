@@ -1,5 +1,5 @@
 import { registerSchema } from '@shared/domain';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/auth-context';
@@ -27,6 +27,7 @@ export function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{
     fullName?: string;
@@ -120,6 +121,7 @@ export function RegisterPage() {
 
   return (
     <AuthLayout
+      activeTab="signup"
       title="Create your account"
       subtitle="Free personal workspace — no company invite needed to start."
       footer={
@@ -181,15 +183,30 @@ export function RegisterPage() {
           <label htmlFor="register-password" className="block text-sm font-medium">
             Password
           </label>
-          <Input
-            id="register-password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="At least 8 characters"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            hasError={Boolean(fieldErrors.password)}
-          />
+          <div className="relative flex items-center">
+            <Input
+              id="register-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              hasError={Boolean(fieldErrors.password)}
+              className="pr-11"
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              onClick={() => setShowPassword((v) => !v)}
+              className="pressable absolute right-1 inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
           {password.length > 0 && (
             <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
               <span>Strength: {strength.label}</span>

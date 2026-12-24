@@ -1,5 +1,5 @@
 import { loginSchema } from '@shared/domain';
-import { Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/auth-context';
@@ -21,6 +21,7 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -66,6 +67,7 @@ export function LoginPage() {
 
   return (
     <AuthLayout
+      activeTab="signin"
       title="Sign in to OJT Flow"
       subtitle="Pick up right where you left off with your internship hours."
       footer={
@@ -120,15 +122,30 @@ export function LoginPage() {
               Forgot password?
             </Link>
           </div>
-          <Input
-            id="login-password"
-            type="password"
-            autoComplete="current-password"
-            placeholder="Enter your password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            hasError={Boolean(fieldErrors.password)}
-          />
+          <div className="relative flex items-center">
+            <Input
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              hasError={Boolean(fieldErrors.password)}
+              className="pr-11"
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              onClick={() => setShowPassword((v) => !v)}
+              className="pressable absolute right-1 inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
           {fieldErrors.password && (
             <p className="text-xs text-[var(--status-flagged-fg)]">{fieldErrors.password}</p>
           )}
