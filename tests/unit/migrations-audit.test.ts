@@ -54,9 +54,9 @@ function readAllMigrations(): { files: string[]; sql: string } {
 }
 
 describe('M1 Supabase migrations static security & schema audit (Review Focus #3)', () => {
-  it('ships all 7 ordered SQL migrations and exposes only public in supabase/config.toml', () => {
+  it('ships all 8 ordered SQL migrations and exposes only public in supabase/config.toml', () => {
     const { files } = readAllMigrations();
-    expect(files.length).toBe(7);
+    expect(files.length).toBe(8);
     expect(files[0]).toContain('001_');
     expect(files[1]).toContain('002_');
     expect(files[2]).toContain('003_');
@@ -64,6 +64,7 @@ describe('M1 Supabase migrations static security & schema audit (Review Focus #3
     expect(files[4]).toContain('005_');
     expect(files[5]).toContain('006_');
     expect(files[6]).toContain('007_');
+    expect(files[7]).toContain('008_');
 
     const configToml = readFileSync(resolve('supabase/config.toml'), 'utf8');
     expect(configToml).toMatch(/schemas\s*=\s*\[\s*"public"\s*\]/);

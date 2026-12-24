@@ -1,4 +1,4 @@
-export * from './attendance/types';
+export * from './attendance';
 export * from './schedule/planned';
 export * from './schemas/auth';
 export * from './schemas/common';

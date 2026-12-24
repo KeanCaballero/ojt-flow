@@ -84,7 +84,7 @@ export function PlacementFormPage() {
       setScheduledStartTime(s.scheduled_start_time.slice(0, 5));
       setScheduledEndTime(s.scheduled_end_time.slice(0, 5));
       setIsOvernight(s.is_overnight);
-      setBreakPolicy(s.break_policy);
+      setBreakPolicy(s.break_policy as 'auto_deduct_fallback' | 'explicit_only' | 'fixed_always');
       setDefaultBreakMinutes(s.default_break_minutes);
       setDailyCapHours(
         s.max_creditable_minutes_per_day ? String(s.max_creditable_minutes_per_day / 60) : '',
