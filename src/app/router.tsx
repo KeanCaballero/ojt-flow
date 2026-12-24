@@ -41,6 +41,12 @@ const JournalPage = lazy(() =>
 const ReportsPage = lazy(() =>
   import('@/features/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })),
 );
+const OrgHubPage = lazy(() =>
+  import('@/features/org/OrgHubPage').then((m) => ({ default: m.OrgHubPage })),
+);
+const JoinOrgPage = lazy(() =>
+  import('@/features/org/JoinOrgPage').then((m) => ({ default: m.JoinOrgPage })),
+);
 const PlacementFormPage = lazy(() =>
   import('@/features/placements/PlacementFormPage').then((m) => ({ default: m.PlacementFormPage })),
 );
@@ -101,6 +107,14 @@ export function AppRouter() {
               </AuthGate>
             }
           />
+          <Route
+            path="/join/:token"
+            element={
+              <AuthGate>
+                <JoinOrgPage />
+              </AuthGate>
+            }
+          />
 
           <Route
             path="/app"
@@ -114,6 +128,7 @@ export function AppRouter() {
             <Route path="attendance" element={<AttendancePage />} />
             <Route path="journal" element={<JournalPage />} />
             <Route path="reports" element={<ReportsPage />} />
+            <Route path="org" element={<OrgHubPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="settings" element={<ProfilePage />} />
             <Route path="placements/new" element={<PlacementFormPage />} />
