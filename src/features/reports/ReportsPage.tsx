@@ -7,19 +7,35 @@ import {
   type ReportOptions,
   type ReportType,
 } from '@shared/domain';
-import { ChevronDown, Download, FileSpreadsheet, FileText, Printer, SlidersHorizontal, Sparkles } from 'lucide-react';
+import {
+  BarChart3,
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  Printer,
+  SlidersHorizontal,
+  Sparkles,
+  Table2,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuth } from '@/app/auth-context';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { usePlacementAttendance } from '@/features/attendance/api';
 import { usePlacementJournalEntries } from '@/features/journal/api';
 import { usePlacements, useProfile } from '@/features/placements/api';
+import { cn } from '@/lib/cn';
 import { SYSTEM_FALLBACK_TEMPLATES, useReportTemplates } from './api';
+import { CustomTemplateBuilder, type CustomDtrTemplate } from './CustomTemplateBuilder';
+import { InternshipAnalyticsView } from './InternshipAnalyticsView';
 import { exportReportToPdf } from './pdf-export';
 import { ReportPreviewSheet } from './ReportPreviewSheet';
 import { ShareLinksPanel } from './ShareLinksPanel';
+import { exportReportToXlsx } from './xlsx-export';
 
 const TEMPLATE_SUBTITLES: Record<ReportType, string> = {
   dtr_csc48: 'AM/PM CSC Form 48 format',
@@ -49,7 +65,9 @@ export function ReportsPage() {
     [timezone],
   );
 
+  const [pageView, setPageView] = useState<'reports' | 'analytics'>('reports');
   const [selectedType, setSelectedType] = useState<ReportType>('dtr_csc48');
+  const [activeCustomTemplate, setActiveCustomTemplate] = useState<CustomDtrTemplate | null>(null);
   const [rangeStart, setRangeStart] = useState<string>(() => getMonthStart(todayLocalDate));
   const [rangeEnd, setRangeEnd] = useState<string>(todayLocalDate);
   const [options, setOptions] = useState<ReportOptions>({
@@ -61,6 +79,7 @@ export function ReportsPage() {
     includePrivateEntries: true,
   });
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingXlsx, setExportingXlsx] = useState(false);
   const [showColumnOptions, setShowColumnOptions] = useState(false);
 
   const { data: attendanceBundle, isLoading: attendanceLoading } = usePlacementAttendance(
@@ -88,7 +107,7 @@ export function ReportsPage() {
 
     return buildReportModel({
       reportType: selectedType,
-      headerTitle: activeTemplate.headerTitle,
+      headerTitle: activeCustomTemplate?.headerTitle || activeTemplate.headerTitle,
       rangeStart,
       rangeEnd,
       intern: {
@@ -128,6 +147,7 @@ export function ReportsPage() {
     user,
     selectedType,
     activeTemplate,
+    activeCustomTemplate,
     rangeStart,
     rangeEnd,
     timezone,
@@ -142,6 +162,19 @@ export function ReportsPage() {
       await exportReportToPdf(reportModel);
     } finally {
       setExportingPdf(false);
+    }
+  };
+
+  const handleDownloadXlsx = async () => {
+    if (!reportModel) return;
+    setExportingXlsx(true);
+    try {
+      await exportReportToXlsx(reportModel);
+      toast.success('Multi-sheet Excel workbook (.xlsx) downloaded');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to export Excel workbook.');
+    } finally {
+      setExportingXlsx(false);
     }
   };
 
@@ -187,53 +220,125 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header + Export Actions (hidden on print) */}
+      {/* Header + View Switcher + Export Actions (hidden on print) */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">Reports &amp; PH DTR</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight">Reports &amp; Insights</h1>
           <p className="text-xs text-[var(--text-secondary)]">
-            Pick a template, choose your cut-off dates, and tap PDF or CSV to export.
+            Export CSC Form 48 PDFs, Excel workbooks, custom templates, or inspect internship
+            analytics.
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-          <Button
+        {/* Sliding View Switcher: DTR & Exports vs Analytics */}
+        <div
+          role="tablist"
+          aria-label="Reports view switcher"
+          className="relative grid w-full grid-cols-2 rounded-[11px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 sm:w-[270px]"
+        >
+          <div
+            aria-hidden="true"
+            className="tab-indicator pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-8px)/2)] rounded-[8px] bg-[var(--accent-primary)] shadow-[var(--shadow-primary-btn)]"
+            style={{ transform: `translateX(${pageView === 'reports' ? 0 : 100}%)` }}
+          />
+          <button
             type="button"
-            variant="secondary"
-            size="sm"
-            onClick={handleDownloadCsv}
-            disabled={!reportModel}
-            className="min-h-10"
+            role="tab"
+            aria-selected={pageView === 'reports'}
+            onClick={() => setPageView('reports')}
+            className={cn(
+              'pressable relative z-10 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[8px] text-xs font-semibold transition-colors',
+              pageView === 'reports'
+                ? 'text-[var(--accent-primary-fg)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+            )}
           >
-            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-            CSV
-          </Button>
-          <Button
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            DTR &amp; Exports
+          </button>
+          <button
             type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => window.print()}
-            disabled={!reportModel}
-            className="min-h-10"
+            role="tab"
+            aria-selected={pageView === 'analytics'}
+            onClick={() => setPageView('analytics')}
+            className={cn(
+              'pressable relative z-10 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[8px] text-xs font-semibold transition-colors',
+              pageView === 'analytics'
+                ? 'text-[var(--accent-primary-fg)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+            )}
           >
-            <Printer className="h-4 w-4" aria-hidden="true" />
-            Print
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => void handleDownloadPdf()}
-            disabled={!reportModel || exportingPdf}
-            className="min-h-10"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span className="sm:hidden">{exportingPdf ? 'PDF…' : 'PDF'}</span>
-            <span className="hidden sm:inline">
-              {exportingPdf ? 'Building PDF…' : 'Download PDF'}
-            </span>
-          </Button>
+            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+            Analytics
+          </button>
         </div>
       </div>
+
+      {pageView === 'analytics' ? (
+        <InternshipAnalyticsView
+          days={attendanceBundle?.summary.days ?? []}
+          journalEntries={journalEntries.map((e) => ({
+            entryDate: e.entry_date,
+            skillsLearned: e.skills_learned ?? [],
+            technologiesUsed: e.technologies_used ?? [],
+          }))}
+          requiredHours={Number(activePlacement.required_hours)}
+        />
+      ) : (
+        <>
+          {/* Export Action Strip */}
+          <div className="no-print grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleDownloadCsv}
+              disabled={!reportModel}
+              className="min-h-10"
+            >
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              CSV
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => void handleDownloadXlsx()}
+              disabled={!reportModel || exportingXlsx}
+              className="min-h-10"
+            >
+              {exportingXlsx ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Table2 className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+              )}
+              {exportingXlsx ? 'Excel…' : 'Excel (.xlsx)'}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => window.print()}
+              disabled={!reportModel}
+              className="min-h-10"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Print
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void handleDownloadPdf()}
+              disabled={!reportModel || exportingPdf}
+              className="min-h-10"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span className="sm:hidden">{exportingPdf ? 'PDF…' : 'PDF'}</span>
+              <span className="hidden sm:inline">
+                {exportingPdf ? 'Building PDF…' : 'Download PDF'}
+              </span>
+            </Button>
+          </div>
 
       {/* Controls Card (hidden on print) */}
       <Card className="no-print">
@@ -427,6 +532,22 @@ export function ReportsPage() {
               </div>
             )}
           </div>
+
+          {/* M13 Custom DTR Template Builder */}
+          <CustomTemplateBuilder
+            userId={user?.id}
+            currentReportType={selectedType}
+            currentHeaderTitle={activeCustomTemplate?.headerTitle || activeTemplate.headerTitle}
+            currentOptions={options}
+            activeCustomId={activeCustomTemplate?.id ?? null}
+            onApply={(tpl) => {
+              setActiveCustomTemplate(tpl);
+              if (tpl) {
+                setSelectedType(tpl.reportType);
+                setOptions(tpl.options);
+              }
+            }}
+          />
         </CardContent>
       </Card>
 
@@ -453,6 +574,8 @@ export function ReportsPage() {
         rangeStart={rangeStart}
         rangeEnd={rangeEnd}
       />
+        </>
+      )}
     </div>
   );
 }

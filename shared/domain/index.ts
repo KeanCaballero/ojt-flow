@@ -1,3 +1,4 @@
+export * from './analytics';
 export * from './attendance';
 export * from './privacy';
 export * from './programs/catalog';
