@@ -1,5 +1,10 @@
 import { calculatePlannedDailyMinutes } from '../schedule/planned';
-import { addDaysToDateString, getIsoWeekday, resolveScheduleForDate } from './calculator';
+import {
+  addDaysToDateString,
+  getIsoWeekday,
+  isWeekdayScheduled,
+  resolveScheduleForDate,
+} from './calculator';
 import type { ForecastInput, ForecastResult } from './engine-types';
 
 const MAX_FORECAST_CALENDAR_DAYS = 1460; // 4 years safety ceiling
@@ -75,7 +80,10 @@ export function forecastCompletion(input: ForecastInput): ForecastResult {
   for (let i = 0; i < MAX_FORECAST_CALENDAR_DAYS && left > 0; i++) {
     const sched = resolveScheduleForDate(input.schedules, cursor) ?? baseSchedule;
     const weekday = getIsoWeekday(cursor);
-    const isWorkDay = sched.workDays.includes(weekday) || extraWorkDays.has(weekday);
+    const isWorkDay =
+      isWeekdayScheduled(sched.workDays, weekday) ||
+      extraWorkDays.has(weekday) ||
+      (weekday === 7 && extraWorkDays.has(0));
 
     if (isWorkDay) {
       if (holidayDates.has(cursor)) {

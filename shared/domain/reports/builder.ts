@@ -15,6 +15,8 @@ function mapDayToDtrRow(day: DaySummary, timezone: string): DtrTableRow {
   const firstSession = sessions[0] ?? null;
   const secondSession = sessions[1] ?? null;
   const lastSession = sessions[sessions.length - 1] ?? null;
+  const hasOpenSession = sessions.some((s) => s.isOpen);
+  const lastClosedSession = [...sessions].reverse().find((s) => s.timeOut !== null) ?? null;
 
   const fmt = (iso: string | null | undefined, nextDay = false) => {
     if (!iso) return '—';
@@ -22,35 +24,83 @@ function mapDayToDtrRow(day: DaySummary, timezone: string): DtrTableRow {
     return nextDay ? `${base} (+1d)` : base;
   };
 
+  // Preserve EVERY session interval (never silently drop 3rd, 4th, ... sessions)
+  const sessionsDetail = sessions.map((s) => {
+    const startText = fmt(s.timeIn.effectiveTimestamp);
+    const endText = s.timeOut
+      ? fmt(s.timeOut.effectiveTimestamp, s.timeOutNextDay)
+      : s.isOpen
+        ? 'Active'
+        : 'Missing out';
+    return `${startText} – ${endText}`;
+  });
+
   let amIn = '—';
   let amOut = '—';
   let pmIn = '—';
   let pmOut = '—';
 
   if (firstSession && secondSession) {
-    // Explicit multi-session (e.g., 08:00-12:00 & 13:00-17:00)
+    // Explicit multi-session (e.g., 08:00-12:00 & 13:00-17:00 or 3+ sessions)
+    // Never erase prior completed Time Out if a newer session is currently open!
     amIn = fmt(firstSession.timeIn.effectiveTimestamp);
-    amOut = fmt(firstSession.timeOut?.effectiveTimestamp, firstSession.timeOutNextDay);
+    amOut = firstSession.timeOut
+      ? fmt(firstSession.timeOut.effectiveTimestamp, firstSession.timeOutNextDay)
+      : firstSession.isOpen
+        ? 'Active'
+        : '—';
     pmIn = fmt(secondSession.timeIn.effectiveTimestamp);
-    pmOut = fmt(lastSession?.timeOut?.effectiveTimestamp, Boolean(lastSession?.timeOutNextDay));
+    if (lastClosedSession && lastClosedSession !== firstSession) {
+      pmOut = fmt(lastClosedSession.timeOut?.effectiveTimestamp, lastClosedSession.timeOutNextDay);
+    } else if (lastSession?.isOpen) {
+      pmOut = 'Active';
+    }
   } else if (firstSession) {
     const firstBreak = firstSession.breaks[0] ?? null;
     amIn = fmt(firstSession.timeIn.effectiveTimestamp);
     if (firstBreak) {
       amOut = fmt(firstBreak.breakIn.effectiveTimestamp);
       pmIn = fmt(firstBreak.breakOut?.effectiveTimestamp);
-      pmOut = fmt(firstSession.timeOut?.effectiveTimestamp, firstSession.timeOutNextDay);
+      pmOut = firstSession.timeOut
+        ? fmt(firstSession.timeOut.effectiveTimestamp, firstSession.timeOutNextDay)
+        : firstSession.isOpen
+          ? 'Active'
+          : '—';
     } else {
-      pmOut = fmt(firstSession.timeOut?.effectiveTimestamp, firstSession.timeOutNextDay);
+      pmOut = firstSession.timeOut
+        ? fmt(firstSession.timeOut.effectiveTimestamp, firstSession.timeOutNextDay)
+        : firstSession.isOpen
+          ? 'Active'
+          : '—';
     }
   }
 
   const firstIn = fmt(firstSession?.timeIn.effectiveTimestamp);
-  const lastOut = fmt(lastSession?.timeOut?.effectiveTimestamp, Boolean(lastSession?.timeOutNextDay));
+  const lastOut = hasOpenSession
+    ? 'Active'
+    : fmt(lastClosedSession?.timeOut?.effectiveTimestamp, Boolean(lastClosedSession?.timeOutNextDay));
+
+  // Clear human context explaining why Late/UT = 0m on holidays or rest-day make-up shifts
+  let contextLabel: string | null = null;
+  if (sessions.length > 0 && day.isHoliday && day.holidayName) {
+    contextLabel = `Holiday work · ${day.holidayName}`;
+  } else if (sessions.length > 0 && !day.isScheduledWorkday) {
+    contextLabel = 'Make-up / Rest day';
+  } else if (hasOpenSession) {
+    contextLabel = 'Shift in progress';
+  }
 
   const notesParts: string[] = [];
+  if (sessions.length > 2) {
+    notesParts.push(`${sessions.length} sessions`);
+  }
+  if (hasOpenSession) {
+    notesParts.push('Active shift');
+  }
   if (day.isHoliday && day.holidayName) {
     notesParts.push(`Holiday: ${day.holidayName}`);
+  } else if (sessions.length > 0 && !day.isScheduledWorkday) {
+    notesParts.push('Make-up / Rest day');
   }
   if (day.adjustments.length > 0) {
     notesParts.push(`Adjusted (${day.adjustments.length})`);
@@ -73,6 +123,10 @@ function mapDayToDtrRow(day: DaySummary, timezone: string): DtrTableRow {
     pmOut,
     firstIn,
     lastOut,
+    sessionsDetail,
+    sessionCount: sessions.length,
+    hasOpenSession,
+    contextLabel,
     breakMinutes: day.deductedBreakMinutes,
     creditedMinutes: day.creditableMinutes,
     lateMinutes: day.lateMinutes,
@@ -229,6 +283,7 @@ export function buildAttendanceCsv(model: ReportModel): string {
         'AM Out',
         'PM In',
         'PM Out',
+        'All Sessions',
         'Break (min)',
         'Credited',
         'Credited (min)',
@@ -251,6 +306,7 @@ export function buildAttendanceCsv(model: ReportModel): string {
           row.amOut,
           row.pmIn,
           row.pmOut,
+          row.sessionsDetail.join('; '),
           row.breakMinutes,
           formatMinutesShort(row.creditedMinutes),
           row.creditedMinutes,

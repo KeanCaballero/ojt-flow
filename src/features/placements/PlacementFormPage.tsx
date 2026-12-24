@@ -60,6 +60,7 @@ export function PlacementFormPage() {
   const [scheduledStartTime, setScheduledStartTime] = useState('08:00');
   const [scheduledEndTime, setScheduledEndTime] = useState('17:00');
   const [isOvernight, setIsOvernight] = useState(false);
+  const [countOvertime, setCountOvertime] = useState(false);
   const [breakPolicy, setBreakPolicy] = useState<BreakPolicy>('auto_deduct_fallback');
   const [defaultBreakMinutes, setDefaultBreakMinutes] = useState(60);
   const [dailyCapHours, setDailyCapHours] = useState('8');
@@ -84,6 +85,7 @@ export function PlacementFormPage() {
       setScheduledStartTime(s.scheduled_start_time.slice(0, 5));
       setScheduledEndTime(s.scheduled_end_time.slice(0, 5));
       setIsOvernight(s.is_overnight);
+      setCountOvertime(s.count_overtime);
       setBreakPolicy(s.break_policy as 'auto_deduct_fallback' | 'explicit_only' | 'fixed_always');
       setDefaultBreakMinutes(s.default_break_minutes);
       setDailyCapHours(
@@ -157,8 +159,8 @@ export function PlacementFormPage() {
       breakPolicy,
       defaultBreakMinutes: Number(defaultBreakMinutes),
       autoBreakThresholdMinutes: 300,
-      lateGraceMinutes: 0,
-      countOvertime: false,
+      lateGraceMinutes: existing?.activeSchedule?.late_grace_minutes ?? 0,
+      countOvertime,
       maxCreditableMinutesPerDay: capMinutes,
       roundingMinutes: 1,
     });
@@ -481,6 +483,24 @@ export function PlacementFormPage() {
                   className="h-4 w-4 accent-[var(--accent-primary)]"
                 />
                 <span>Overnight shift (+1d business-date anchor)</span>
+              </label>
+
+              <label className="flex min-h-11 cursor-pointer items-start gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={countOvertime}
+                  onChange={(e) => setCountOvertime(e.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent-primary)]"
+                />
+                <span>
+                  <span className="block font-medium text-[var(--text-primary)]">
+                    Allow Make-Up / Overtime hours beyond shift end
+                  </span>
+                  <span className="block text-xs text-[var(--text-secondary)]">
+                    Enable this if you stay past your shift end to make up (tapal) missed hours from
+                    an emergency. Increase or clear the Daily Cap below to credit extra hours.
+                  </span>
+                </span>
               </label>
 
               <div className="grid gap-3 sm:grid-cols-2">

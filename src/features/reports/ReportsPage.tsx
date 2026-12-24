@@ -23,9 +23,9 @@ import { ShareLinksPanel } from './ShareLinksPanel';
 
 const TEMPLATE_SUBTITLES: Record<ReportType, string> = {
   dtr_csc48: 'AM/PM CSC Form 48 format',
-  dtr_standard: 'First In / Last Out log',
+  dtr_standard: 'Every shift session listed',
   weekly_accomplishment: 'Tasks, skills & reflections',
-  monthly_summary: 'Monthly totals & breakdown',
+  monthly_summary: 'Monthly totals & sessions',
 };
 
 function getMonthStart(dateStr: string): string {

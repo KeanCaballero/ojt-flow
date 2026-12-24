@@ -150,7 +150,26 @@ export function AuditTimelineDrawer({
                   Holiday: {day.holidayName}
                 </span>
               )}
+              {day.sessions.length > 0 && !day.isScheduledWorkday && !day.isHoliday && (
+                <span className="rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 font-medium text-[var(--status-self-fg)]">
+                  Make-up / Rest day work
+                </span>
+              )}
             </div>
+
+            {/* Clarify why Holiday or Rest-Day Make-Up shifts have 0m Late / Undertime */}
+            {day.sessions.length > 0 && (day.isHoliday || !day.isScheduledWorkday) && (
+              <div className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--status-self-bg)]/45 px-3 py-2 text-xs text-[var(--text-secondary)]">
+                <strong className="text-[var(--text-primary)]">
+                  {day.isHoliday
+                    ? `Holiday work (${day.holidayName ?? 'PH Holiday'})`
+                    : 'Make-up / Rest day work'}
+                  :
+                </strong>{' '}
+                Hours logged on non-working days credit toward your OJT total with 0m late/undertime.
+                Logged by mistake? Void any punch below.
+              </div>
+            )}
 
             {/* Anomalies warning */}
             {day.anomalyFlags.length > 0 && (
@@ -235,28 +254,41 @@ export function AuditTimelineDrawer({
                           )}
                         </div>
 
-                        {!ev.isVoided &&
-                          isPersonal &&
-                          ev.rawEventId &&
-                          (ev.anomalyFlags.includes('duplicate_cooldown') ||
-                            ev.anomalyFlags.includes('sequence_conflict')) && (
-                            <div className="mt-2">
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="secondary"
-                                onClick={() =>
-                                  setAdjustModal({
-                                    open: true,
-                                    type: 'void_duplicate_event',
-                                    targetId: ev.rawEventId,
-                                  })
-                                }
-                              >
-                                Void Duplicate
-                              </Button>
-                            </div>
-                          )}
+                        {!ev.isVoided && isPersonal && ev.rawEventId && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              onClick={() =>
+                                setAdjustModal({
+                                  open: true,
+                                  type: 'override_timestamp',
+                                  targetId: ev.rawEventId,
+                                })
+                              }
+                            >
+                              Edit time
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() =>
+                                setAdjustModal({
+                                  open: true,
+                                  type: 'void_duplicate_event',
+                                  targetId: ev.rawEventId,
+                                })
+                              }
+                            >
+                              {ev.anomalyFlags.includes('duplicate_cooldown') ||
+                              ev.anomalyFlags.includes('sequence_conflict')
+                                ? 'Void Duplicate'
+                                : 'Void accidental punch'}
+                            </Button>
+                          </div>
+                        )}
                       </li>
                     );
                   })}

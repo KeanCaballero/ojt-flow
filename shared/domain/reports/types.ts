@@ -75,6 +75,10 @@ export interface DtrTableRow {
   pmOut: string;
   firstIn: string;
   lastOut: string;
+  sessionsDetail: string[];
+  sessionCount: number;
+  hasOpenSession: boolean;
+  contextLabel: string | null;
   breakMinutes: number;
   creditedMinutes: number;
   lateMinutes: number;

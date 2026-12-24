@@ -71,6 +71,14 @@ export function getIsoWeekday(dateStr: string): number {
   return day === 0 ? 7 : day;
 }
 
+/**
+ * Accepts both JS weekday convention (0=Sun..6=Sat, as stored by Onboarding & PlacementForm)
+ * and ISO weekday convention (1=Mon..7=Sun).
+ */
+export function isWeekdayScheduled(workDays: readonly number[], isoWeekday: number): boolean {
+  return workDays.includes(isoWeekday) || (isoWeekday === 7 && workDays.includes(0));
+}
+
 export function addDaysToDateString(dateStr: string, days: number): string {
   const dt = new Date(`${dateStr}T12:00:00Z`);
   dt.setUTCDate(dt.getUTCDate() + days);
@@ -516,7 +524,7 @@ export function calculatePlacementAttendance(
     const holiday = holidayMap.get(businessDate) ?? null;
     const isHoliday = holiday !== null;
     const weekday = getIsoWeekday(businessDate);
-    const isScheduledWorkday = schedule ? schedule.workDays.includes(weekday) : false;
+    const isScheduledWorkday = schedule ? isWeekdayScheduled(schedule.workDays, weekday) : false;
 
     const scheduledDurationMinutes = schedule
       ? calculatePlannedDailyMinutes({

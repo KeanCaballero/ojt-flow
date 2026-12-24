@@ -112,8 +112,7 @@ export async function exportReportToPdf(model: ReportModel): Promise<void> {
         : [
             'Date',
             'Day',
-            'First In',
-            'Last Out',
+            'Sessions',
             ...(model.options.showBreakColumns ? ['Break'] : []),
             'Credited',
             ...(model.options.showLateUndertime ? ['Late/UT'] : []),
@@ -121,16 +120,30 @@ export async function exportReportToPdf(model: ReportModel): Promise<void> {
           ];
 
     const bodyRows = model.dtrRows.map((r) => {
+      const pmOutPdf =
+        r.sessionCount > 2
+          ? `${r.pmOut}\n(${r.sessionCount} sessions: ${r.sessionsDetail.join(', ')})`
+          : r.hasOpenSession && r.pmOut !== 'Active'
+            ? `${r.pmOut}\n(${r.sessionsDetail[r.sessionsDetail.length - 1]})`
+            : r.pmOut;
+
       const base =
         model.reportType === 'dtr_csc48'
-          ? [r.businessDate, r.weekdayShort, r.amIn, r.amOut, r.pmIn, r.pmOut]
-          : [r.businessDate, r.weekdayShort, r.firstIn, r.lastOut];
+          ? [r.businessDate, r.weekdayShort, r.amIn, r.amOut, r.pmIn, pmOutPdf]
+          : [
+              r.businessDate,
+              r.weekdayShort,
+              r.sessionsDetail.length > 0 ? r.sessionsDetail.join('\n') : '—',
+            ];
       if (model.options.showBreakColumns) base.push(`${r.breakMinutes}m`);
       base.push(formatMinutesShort(r.creditedMinutes));
       if (model.options.showLateUndertime) {
         base.push(`${r.lateMinutes}m / ${r.undertimeMinutes}m`);
       }
-      base.push(r.status.replace('_', ' '));
+      const statusText = r.contextLabel
+        ? `${r.status.replace('_', ' ')}\n(${r.contextLabel})`
+        : r.status.replace('_', ' ');
+      base.push(statusText);
       return base;
     });
 
