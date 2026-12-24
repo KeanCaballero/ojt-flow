@@ -59,7 +59,7 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
     reason: 'on_break' | 'short_shift' | null;
   }>({ open: false, reason: null });
 
-  const punchMutation = useRecordPunchMutation(placement.id);
+  const punchMutation = useRecordPunchMutation(placement.id, timezone);
 
   useEffect(() => {
     setClockText(formatLiveClock(timezone));
@@ -111,9 +111,12 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
         break_out: 'Shift resumed',
         time_out: 'Clocked out',
       };
-      const extra = res.flagged_prior_missing_out
-        ? ' Prior unclosed shift was marked incomplete.'
-        : '';
+      const extra =
+        res.status === 'queued_offline'
+          ? ' (Saved offline — will sync automatically.)'
+          : res.flagged_prior_missing_out
+            ? ' Prior unclosed shift was marked incomplete.'
+            : '';
       setFeedback({ kind: 'ok', text: `${labelMap[eventType]} successfully.${extra}` });
     } catch (err) {
       setFeedback({

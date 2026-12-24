@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { clearUserOfflineData } from '@/features/offline/outbox';
 import type { Database } from '@/lib/database.types';
 import { getClientEnv, getSupabaseClient } from '@/lib/supabase';
 
@@ -198,17 +199,21 @@ export function AuthProvider({ children, client }: AuthProviderProps) {
   );
 
   const signOut = useCallback(async () => {
+    const uid = session?.user?.id ?? null;
     try {
       await supabase.auth.signOut();
     } catch {
       // Always clear local session and query cache even if network sign-out fails
     } finally {
+      if (uid) {
+        await clearUserOfflineData(uid).catch(() => {});
+      }
       hasFreshSessionUpdateRef.current = true;
       queryClient.clear();
       setSession(null);
       setIsLoading(false);
     }
-  }, [queryClient, supabase]);
+  }, [queryClient, session?.user?.id, supabase]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

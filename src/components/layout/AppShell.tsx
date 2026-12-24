@@ -24,6 +24,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/Sheet';
 import { useTheme } from '@/components/ui/ThemeProvider';
+import { OfflineStatusBar } from '@/features/offline/OfflineStatusBar';
 import { usePlacements, useSetPrimaryPlacement } from '@/features/placements/api';
 import type { PlacementWithSchedule } from '@/features/placements/types';
 import { cn } from '@/lib/cn';
@@ -237,6 +238,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
             </div>
           </div>
         </header>
+
+        <OfflineStatusBar />
 
         {/* Route Content */}
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-10">
