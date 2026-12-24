@@ -1,5 +1,5 @@
 import type { ReportOptions, ReportType } from '@shared/domain';
-import { Check, Plus, Sparkles, Trash2, Wand2 } from 'lucide-react';
+import { Check, Plus, Sparkles, Trash2, Wand2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
@@ -112,7 +112,11 @@ export function CustomTemplateBuilder({
             setOpenCreator((v) => !v);
           }}
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          {openCreator ? (
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
           {openCreator ? 'Close Builder' : 'Save Current as Template'}
         </Button>
       </div>

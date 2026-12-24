@@ -772,7 +772,7 @@ export function LandingPage() {
               role="tablist"
               aria-label="Interactive product preview tabs"
               onKeyDown={handleTabKeyDown}
-              className="relative grid w-full grid-cols-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 shadow-[var(--shadow-card)] sm:w-[460px]"
+              className="relative grid w-full grid-cols-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 shadow-[var(--shadow-card)] sm:w-[510px]"
             >
               <div
                 aria-hidden="true"

@@ -569,8 +569,8 @@ export function AttendancePage() {
                 </div>
               </div>
 
-              {/* Smart OJT Calendar Monthly KPI Strip */}
-              <div className="grid grid-cols-3 gap-2">
+              {/* Compact Per-Month Summary Pill Strip */}
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
                 {(() => {
                   const monthDays = calendarCells
                     .map((c) => c.summary)
@@ -578,23 +578,21 @@ export function AttendancePage() {
                   const monthCreditedMin = monthDays.reduce((acc, d) => acc + d.creditableMinutes, 0);
                   const monthLoggedDays = monthDays.filter((d) => d.creditableMinutes > 0).length;
                   const monthHolidays = monthDays.filter((d) => d.dayStatus === 'holiday').length;
-                  return [
-                    { label: 'Month Credited', value: formatMinutesShort(monthCreditedMin) },
-                    { label: 'Days Logged', value: `${monthLoggedDays}d` },
-                    { label: 'PH Holidays', value: `${monthHolidays}` },
-                  ].map((item) => (
-                    <div
-                      key={item.label}
-                      className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2"
-                    >
-                      <p className="text-[10px] font-medium text-[var(--text-secondary)]">
-                        {item.label}
-                      </p>
-                      <p className="tabular-nums text-sm font-semibold text-[var(--text-primary)]">
-                        {item.value}
-                      </p>
-                    </div>
-                  ));
+                  return (
+                    <>
+                      <span className="tabular-nums rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-medium text-[var(--text-primary)]">
+                        {formatMinutesShort(monthCreditedMin)} credited
+                      </span>
+                      <span className="tabular-nums rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-medium text-[var(--text-secondary)]">
+                        {monthLoggedDays} {monthLoggedDays === 1 ? 'day' : 'days'} logged
+                      </span>
+                      {monthHolidays > 0 && (
+                        <span className="tabular-nums rounded-full bg-[var(--status-self-bg)]/70 px-2.5 py-1 font-medium text-[var(--status-self-fg)]">
+                          {monthHolidays} PH {monthHolidays === 1 ? 'holiday' : 'holidays'}
+                        </span>
+                      )}
+                    </>
+                  );
                 })()}
               </div>
 
@@ -660,9 +658,11 @@ export function AttendancePage() {
                           ) : day.dayStatus === 'present' ? (
                             <CheckCircle2 className="hidden h-2.5 w-2.5 sm:inline" aria-hidden="true" />
                           ) : null}
-                          {day.creditableMinutes > 0
+                          {day.creditableMinutes >= 6
                             ? `${(day.creditableMinutes / 60).toFixed(1)}h`
-                            : badge.short}
+                            : day.creditableMinutes > 0
+                              ? `${day.creditableMinutes}m`
+                              : badge.short}
                         </span>
                       ) : (
                         <span className="text-[10px] text-[var(--text-muted)]/70">

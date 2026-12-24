@@ -105,7 +105,12 @@ export function InternshipAnalyticsView({
                 Log your first shift to see weekly credited hours trends here.
               </p>
             ) : (
-              <div className="grid h-48 grid-cols-8 items-end gap-2 pt-4">
+              <div
+                className="grid h-48 items-end gap-3 pt-4"
+                style={{
+                  gridTemplateColumns: `repeat(${Math.max(4, analytics.weeklyHours.length)}, minmax(0, 1fr))`,
+                }}
+              >
                 {analytics.weeklyHours.map((week, idx) => {
                   const pct = Math.max(8, Math.round((week.hours / maxWeekHours) * 100));
                   return (
