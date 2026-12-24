@@ -96,6 +96,12 @@ export function DashboardView({
   const timezone = activePlacement?.timezone ?? DEFAULT_TIMEZONE;
   const [clock, setClock] = useState(() => formatLiveClock(timezone));
   const [simOpen, setSimOpen] = useState(false);
+  const [ringReady, setRingReady] = useState(false);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => setRingReady(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
 
   useEffect(() => {
     setClock(formatLiveClock(timezone));
@@ -128,10 +134,10 @@ export function DashboardView({
               </p>
             </div>
             <div className="flex flex-col justify-center gap-2.5 sm:flex-row">
-              <Button asChild>
+              <Button asChild className="group">
                 <Link to="/onboarding">
                   Start 60-second setup
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="cta-arrow h-4 w-4" aria-hidden="true" />
                 </Link>
               </Button>
               <Button variant="secondary" asChild>
@@ -176,10 +182,11 @@ export function DashboardView({
       ? 'Completed!'
       : attendanceBundle?.forecast.estimatedCompletionDate ?? activePlacement.expected_end_date ?? '—';
 
-  const ringOffset = RING_CIRCUMFERENCE * (1 - Math.min(100, Math.max(0, pct)) / 100);
+  const animatedPct = ringReady ? Math.min(100, Math.max(0, pct)) : 0;
+  const ringOffset = RING_CIRCUMFERENCE * (1 - animatedPct / 100);
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="app-stagger space-y-4 sm:space-y-5">
       {/* Greeting */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
@@ -209,7 +216,7 @@ export function DashboardView({
         </div>
 
         {/* OJT Hours Progress Card */}
-        <Card data-tour="progress-card" className="lg:col-span-5">
+        <Card data-tour="progress-card" className="card-interactive lg:col-span-5">
           <CardContent className="flex h-full flex-col justify-between gap-4 p-4 sm:gap-5 sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-1.5">
@@ -323,10 +330,10 @@ export function DashboardView({
               </p>
             </div>
           </div>
-          <Button variant={hasTodayJournal ? 'secondary' : 'primary'} size="sm" asChild>
+          <Button variant={hasTodayJournal ? 'secondary' : 'primary'} size="sm" asChild className="group">
             <Link to="/app/journal">
               {hasTodayJournal ? 'View / Edit Entry' : 'Write Entry'}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="cta-arrow h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </Button>
         </CardContent>
@@ -358,7 +365,10 @@ export function DashboardView({
               {upcomingHolidays.map((h) => {
                 const parts = formatHolidayParts(h.holiday_date);
                 return (
-                  <li key={h.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <li
+                    key={h.id}
+                    className="flex items-center justify-between gap-3 rounded-[10px] px-1.5 py-2.5 transition-colors duration-150 hover-surface"
+                  >
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] leading-none">
                         <span className="text-[9px] font-semibold uppercase text-[var(--accent-primary)]">

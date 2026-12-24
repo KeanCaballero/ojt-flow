@@ -77,10 +77,16 @@ function PlacementSwitcher({
           <span className="truncate font-medium text-[var(--text-primary)]">
             {activePlacement ? activePlacement.company_name : 'No placement yet'}
           </span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
+          <ChevronDown
+            className={cn(
+              'h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)] transition-transform duration-200 ease-[var(--ease-out)]',
+              open && 'rotate-180',
+            )}
+            aria-hidden="true"
+          />
         </button>
       </SheetTrigger>
-      <SheetContent side="bottom" className="sm:mx-auto sm:max-w-lg sm:rounded-t-[18px]">
+      <SheetContent side="bottom">
         <SheetTitle className="text-base font-semibold">Switch OJT Placement</SheetTitle>
         <SheetDescription className="mt-1 text-xs text-[var(--text-secondary)]">
           Choose which placement is active on your Dashboard and DTR exports.
@@ -218,6 +224,12 @@ export function AppShell({ children }: { children?: ReactNode }) {
             >
               {({ isActive }) => (
                 <>
+                  {isActive && !sidebarCollapsed && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--accent-primary)]"
+                    />
+                  )}
                   <Icon active={isActive} className="h-[18px] w-[18px] shrink-0" />
                   {!sidebarCollapsed && <span>{label}</span>}
                 </>

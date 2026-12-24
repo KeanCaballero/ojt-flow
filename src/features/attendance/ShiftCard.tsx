@@ -143,7 +143,7 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
 
   return (
     <>
-      <Card>
+      <Card className="card-interactive">
         <CardContent className="space-y-3.5 p-4 sm:space-y-4 sm:p-5">
           {/* Header */}
           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -176,11 +176,11 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
 
           {/* Clock + Live Elapsed Counter */}
           <div
-            className={`rounded-[12px] border px-4 py-4 transition-colors duration-200 ${
+            className={`relative overflow-hidden rounded-[12px] border px-4 py-4 transition-[border-color,background-color] duration-250 ease-[var(--ease-out)] ${
               status === 'working'
-                ? 'border-[var(--status-approved-fg)]/25 bg-[var(--bg-canvas)]'
+                ? 'border-[var(--status-approved-fg)]/30 bg-[radial-gradient(ellipse_90%_80%_at_0%_0%,color-mix(in_srgb,var(--status-approved-fg)_7%,transparent),var(--bg-canvas)_70%)]'
                 : status === 'on_break'
-                  ? 'border-[var(--status-pending-fg)]/30 bg-[var(--bg-canvas)]'
+                  ? 'border-[var(--status-pending-fg)]/35 bg-[radial-gradient(ellipse_90%_80%_at_0%_0%,color-mix(in_srgb,var(--status-pending-fg)_8%,transparent),var(--bg-canvas)_70%)]'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]'
             }`}
           >
@@ -230,61 +230,63 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
           )}
 
           {/* Action Buttons (48px thumb-zone targets) */}
-          {status === 'idle' || shiftState?.openSessionIsStale ? (
-            <Button
-              type="button"
-              onClick={() => void executePunch('time_in')}
-              disabled={busy}
-              className="min-h-12 w-full text-[15px] font-semibold"
-            >
-              <LogIn className="h-4 w-4" aria-hidden="true" />
-              {punchMutation.isPending ? 'Recording Time In…' : 'Time In'}
-            </Button>
-          ) : status === 'working' ? (
-            <div className="grid grid-cols-2 gap-2.5">
+          <div key={status} className="animate-panel-in">
+            {status === 'idle' || shiftState?.openSessionIsStale ? (
               <Button
                 type="button"
-                variant="secondary"
-                onClick={() => void executePunch('break_in')}
+                onClick={() => void executePunch('time_in')}
                 disabled={busy}
-                className="min-h-12 text-[14px] font-semibold"
+                className="min-h-12 w-full text-[15px] font-semibold"
               >
-                <Coffee className="h-4 w-4" aria-hidden="true" />
-                Start Break
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                {punchMutation.isPending ? 'Recording Time In…' : 'Time In'}
               </Button>
-              <Button
-                type="button"
-                onClick={handleTimeOutClick}
-                disabled={busy}
-                className="min-h-12 text-[14px] font-semibold"
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                {punchMutation.isPending ? 'Saving…' : 'Time Out'}
-              </Button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2.5">
-              <Button
-                type="button"
-                onClick={() => void executePunch('break_out')}
-                disabled={busy}
-                className="min-h-12 text-[14px] font-semibold"
-              >
-                <Play className="h-4 w-4" aria-hidden="true" />
-                Resume Shift
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={handleTimeOutClick}
-                disabled={busy}
-                className="min-h-12 text-[14px] font-semibold"
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                Time Out
-              </Button>
-            </div>
-          )}
+            ) : status === 'working' ? (
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void executePunch('break_in')}
+                  disabled={busy}
+                  className="min-h-12 text-[14px] font-semibold"
+                >
+                  <Coffee className="h-4 w-4" aria-hidden="true" />
+                  Start Break
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleTimeOutClick}
+                  disabled={busy}
+                  className="min-h-12 text-[14px] font-semibold"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  {punchMutation.isPending ? 'Saving…' : 'Time Out'}
+                </Button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button
+                  type="button"
+                  onClick={() => void executePunch('break_out')}
+                  disabled={busy}
+                  className="min-h-12 text-[14px] font-semibold"
+                >
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                  Resume Shift
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleTimeOutClick}
+                  disabled={busy}
+                  className="min-h-12 text-[14px] font-semibold"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  Time Out
+                </Button>
+              </div>
+            )}
+          </div>
 
           {placement.organization_id && (
             <Button
@@ -302,7 +304,7 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
           {feedback && (
             <p
               role={feedback.kind === 'err' ? 'alert' : 'status'}
-              className={`rounded-[10px] px-3 py-2 text-xs font-medium ${
+              className={`animate-panel-in rounded-[10px] px-3 py-2 text-xs font-medium ${
                 feedback.kind === 'err'
                   ? 'bg-[var(--status-flagged-bg)] text-[var(--status-flagged-fg)]'
                   : 'bg-[var(--status-approved-bg)] text-[var(--status-approved-fg)]'

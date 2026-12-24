@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Check, Sparkles, X } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/auth-context';
 import { Button } from '@/components/ui/Button';
@@ -80,6 +80,8 @@ export function AppTour() {
   const [open, setOpen] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [cardHeight, setCardHeight] = useState(280);
 
   const currentStep = TOUR_STEPS[stepIndex] ?? TOUR_STEPS[0]!;
 
@@ -155,7 +157,13 @@ export function AppTour() {
     window.addEventListener('scroll', measure, true);
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeTour();
+      if (e.key === 'Escape') {
+        closeTour();
+      } else if (e.key === 'ArrowRight') {
+        setStepIndex((i) => Math.min(TOUR_STEPS.length - 1, i + 1));
+      } else if (e.key === 'ArrowLeft') {
+        setStepIndex((i) => Math.max(0, i - 1));
+      }
     };
     window.addEventListener('keydown', onKey);
 
@@ -168,38 +176,85 @@ export function AppTour() {
     };
   }, [open, currentStep.selector, closeTour]);
 
+  // Measure real coachmark height after each step renders so clamping never clips buttons
+  useLayoutEffect(() => {
+    if (!open || !cardRef.current) return;
+    const h = cardRef.current.getBoundingClientRect().height;
+    if (h > 0 && Math.abs(h - cardHeight) > 2) {
+      setCardHeight(Math.ceil(h));
+    }
+  }, [open, stepIndex, cardHeight]);
+
   if (!open) return null;
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 375;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 812;
   const pad = 6;
+  const margin = 16;
+  const gap = 14;
+  const cardWidth = Math.min(360, vw - margin * 2);
+  const safeHeight = Math.min(cardHeight, vh - margin * 2);
 
-  // Smart coachmark placement: below spotlight if room, else above, else centered
+  // Smart coachmark placement:
+  // 1. Tall sidebar / narrow vertical target on desktop -> place to its RIGHT (or LEFT)
+  // 2. Otherwise prefer BELOW if full card fits, else ABOVE if full card fits
+  // 3. Always clamp top & left strictly within [margin, viewport - size - margin]
   let cardStyle: React.CSSProperties;
   if (rect) {
+    const isTallSidebar = rect.height > vh * 0.45 && rect.width < vw * 0.45;
+    const spaceRight = vw - (rect.right + pad);
+    const spaceLeft = rect.left - pad;
     const spaceBelow = vh - (rect.bottom + pad);
-    const placeBelow = spaceBelow >= 230 || rect.top < 200;
-    const cardWidth = Math.min(350, vw - 24);
-    const idealLeft = rect.left + rect.width / 2 - cardWidth / 2;
-    const clampedLeft = Math.max(12, Math.min(vw - cardWidth - 12, idealLeft));
+    const spaceAbove = rect.top - pad;
 
-    cardStyle = placeBelow
-      ? {
-          top: Math.min(vh - 240, rect.bottom + pad + 12),
-          left: clampedLeft,
-          width: cardWidth,
-        }
-      : {
-          bottom: Math.min(vh - 240, vh - rect.top + pad + 12),
-          left: clampedLeft,
-          width: cardWidth,
-        };
+    const clampTop = (t: number) => Math.max(margin, Math.min(vh - safeHeight - margin, t));
+    const clampLeft = (l: number) => Math.max(margin, Math.min(vw - cardWidth - margin, l));
+
+    if (isTallSidebar && spaceRight >= cardWidth + gap + margin) {
+      cardStyle = {
+        top: clampTop(rect.top + 32),
+        left: clampLeft(rect.right + pad + gap),
+        width: cardWidth,
+      };
+    } else if (isTallSidebar && spaceLeft >= cardWidth + gap + margin) {
+      cardStyle = {
+        top: clampTop(rect.top + 32),
+        left: clampLeft(rect.left - pad - gap - cardWidth),
+        width: cardWidth,
+      };
+    } else if (spaceBelow >= safeHeight + gap + margin) {
+      const idealLeft = rect.left + rect.width / 2 - cardWidth / 2;
+      cardStyle = {
+        top: clampTop(rect.bottom + pad + gap),
+        left: clampLeft(idealLeft),
+        width: cardWidth,
+      };
+    } else if (spaceAbove >= safeHeight + gap + margin) {
+      const idealLeft = rect.left + rect.width / 2 - cardWidth / 2;
+      cardStyle = {
+        top: clampTop(rect.top - pad - gap - safeHeight),
+        left: clampLeft(idealLeft),
+        width: cardWidth,
+      };
+    } else if (spaceRight >= cardWidth + gap + margin) {
+      cardStyle = {
+        top: clampTop(rect.top + rect.height / 2 - safeHeight / 2),
+        left: clampLeft(rect.right + pad + gap),
+        width: cardWidth,
+      };
+    } else {
+      cardStyle = {
+        top: clampTop((vh - safeHeight) / 2),
+        left: clampLeft((vw - cardWidth) / 2),
+        width: cardWidth,
+      };
+    }
   } else {
     cardStyle = {
       top: '50%',
       left: '50%',
       transform: 'translate(-50%, -50%)',
-      width: Math.min(360, vw - 24),
+      width: cardWidth,
     };
   }
 
@@ -224,7 +279,7 @@ export function AppTour() {
       {rect && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed rounded-[14px] ring-2 ring-[var(--accent-primary)] transition-[top,left,width,height] duration-200 ease-[var(--ease-out)]"
+          className="animate-spotlight-ring pointer-events-none fixed rounded-[14px] ring-2 ring-[var(--accent-primary)] transition-[top,left,width,height] duration-200 ease-[var(--ease-out)]"
           style={{
             top: Math.max(4, rect.top - pad),
             left: Math.max(4, rect.left - pad),
@@ -245,9 +300,10 @@ export function AppTour() {
 
       {/* Floating Coachmark Card */}
       <div
+        ref={cardRef}
         key={currentStep.id}
         style={cardStyle}
-        className="animate-panel-in fixed z-10 rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 text-[var(--text-primary)] shadow-[var(--shadow-floating)]"
+        className="animate-panel-in fixed z-10 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 text-[var(--text-primary)] shadow-[var(--shadow-floating)]"
       >
         <div className="flex items-start justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-self-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--status-self-fg)]">

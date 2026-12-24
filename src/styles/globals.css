@@ -73,15 +73,15 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Smooth modal/sheet entrance from scale(0.95) — never scale(0) */
+/* Smooth modal/sheet entrance from scale(0.96) — composes with Tailwind v4 translate without double-translating */
 @keyframes dialog-enter {
   from {
     opacity: 0;
-    transform: translate(-50%, -48%) scale(0.95);
+    transform: translateY(8px) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -362,7 +362,41 @@
 }
 
 .animate-page-in {
-  animation: page-enter 200ms var(--ease-out) both;
+  animation: page-enter 220ms var(--ease-out) both;
+}
+
+/* Crisp non-uniform stagger for workspace dashboard cards & sections */
+.app-stagger > * {
+  animation: page-enter 240ms var(--ease-out) both;
+}
+.app-stagger > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+.app-stagger > *:nth-child(2) {
+  animation-delay: 45ms;
+}
+.app-stagger > *:nth-child(3) {
+  animation-delay: 85ms;
+}
+.app-stagger > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+.app-stagger > *:nth-child(5) {
+  animation-delay: 150ms;
+}
+
+/* Subtle spotlight pulse for AppTour highlighted element */
+@keyframes spotlight-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 9999px rgba(9, 12, 14, 0.58), 0 0 0 0 color-mix(in srgb, var(--accent-primary) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 9999px rgba(9, 12, 14, 0.58), 0 0 0 6px color-mix(in srgb, var(--accent-primary) 0%, transparent);
+  }
+}
+
+.animate-spotlight-ring {
+  animation: spotlight-pulse 2.4s ease-in-out infinite;
 }
 
 /* Calm loading skeleton shimmer */
@@ -403,6 +437,8 @@
   .animate-float-gentle,
   .animate-dtr-row,
   .animate-curiosity-ring,
+  .animate-spotlight-ring,
+  .app-stagger > *,
   .skeleton-shimmer {
     animation: none;
   }
