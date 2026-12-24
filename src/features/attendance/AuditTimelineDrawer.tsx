@@ -20,6 +20,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from '@/components/ui/Sheet';
+import { CorrectionRequestModal } from './CorrectionRequestModal';
 import { SelfAdjustmentModal } from './SelfAdjustmentModal';
 
 const EVENT_LABELS: Record<EventType, string> = {
@@ -80,6 +81,7 @@ export function AuditTimelineDrawer({
     type: AdjustmentType;
     targetId: string | null;
   }>({ open: false, type: 'add_missing_event', targetId: null });
+  const [correctionOpen, setCorrectionOpen] = useState(false);
 
   if (!day) {
     return null;
@@ -293,12 +295,15 @@ export function AuditTimelineDrawer({
                   Adjust Day (Audited)
                 </Button>
               ) : (
-                <div className="flex items-center gap-2 rounded-[10px] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs text-[var(--text-secondary)]">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
-                  <span>
-                    Organization Mode placements use formal Correction Requests (available in M8).
-                  </span>
-                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => setCorrectionOpen(true)}
+                >
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  Request Formal Correction
+                </Button>
               )}
             </div>
 
@@ -328,6 +333,15 @@ export function AuditTimelineDrawer({
           holidays={holidays}
           initialType={adjustModal.type}
           initialTargetEventId={adjustModal.targetId}
+        />
+      )}
+      {!isPersonal && placement.organizationId && (
+        <CorrectionRequestModal
+          open={correctionOpen}
+          onOpenChange={setCorrectionOpen}
+          day={day}
+          placementId={placement.id}
+          organizationId={placement.organizationId}
         />
       )}
     </>

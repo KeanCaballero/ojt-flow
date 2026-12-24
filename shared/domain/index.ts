@@ -6,4 +6,5 @@ export * from './schemas/common';
 export * from './schemas/journal';
 export * from './schemas/organization';
 export * from './schemas/placement';
+export * from './schemas/qr-and-review';
 export * from './time/manila';
