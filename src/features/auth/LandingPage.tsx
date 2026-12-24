@@ -1,14 +1,15 @@
 import {
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Clock,
   Cloud,
   Coffee,
+  FileSpreadsheet,
   Lock,
   LogOut,
   Moon,
   Play,
-  PlayCircle,
   Printer,
   RotateCcw,
   ShieldCheck,
@@ -27,391 +28,60 @@ import { useReveal } from '@/lib/useReveal';
 type SandboxState = 'idle' | 'working' | 'on_break' | 'wrapped';
 type PreviewTab = 'shift' | 'journal' | 'dtr';
 
-const RING_CIRCUMFERENCE = 2 * Math.PI * 32; // ~201.06
+const RING_CIRCUMFERENCE = 2 * Math.PI * 32;
 
-function formatDuration(totalSeconds: number): string {
-  const h = Math.floor(totalSeconds / 3600);
-  const m = Math.floor((totalSeconds % 3600) / 60);
-  const s = totalSeconds % 60;
-  return [h, m, s].map((v) => String(v).padStart(2, '0')).join(':');
-}
-
-function InteractiveWorkspaceShowcase() {
-  const [activeTab, setActiveTab] = useState<PreviewTab>('shift');
-  const [shiftState, setShiftState] = useState<SandboxState>('idle');
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [ringAnimated, setRingAnimated] = useState(false);
-
-  useEffect(() => {
-    const id = window.requestAnimationFrame(() => setRingAnimated(true));
-    return () => window.cancelAnimationFrame(id);
-  }, []);
-
-  useEffect(() => {
-    if (shiftState !== 'working') return;
-    const timer = window.setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [shiftState]);
-
-  const baseHours = 216.0 + elapsedSeconds / 3600;
-  const pct = Math.min(100, (baseHours / 486) * 100);
-  const ringOffset = ringAnimated
-    ? RING_CIRCUMFERENCE * (1 - pct / 100)
-    : RING_CIRCUMFERENCE;
-
-  const statusMeta: Record<
-    SandboxState,
-    { label: string; badgeBg: string; badgeFg: string; dotColor: string; pulse: boolean }
-  > = {
-    idle: {
-      label: 'Ready · Tap Time In to test',
-      badgeBg: 'var(--bg-subtle)',
-      badgeFg: 'var(--text-secondary)',
-      dotColor: 'var(--text-muted)',
-      pulse: false,
-    },
-    working: {
-      label: 'Clocked In · Active shift',
-      badgeBg: 'var(--status-approved-bg)',
-      badgeFg: 'var(--status-approved-fg)',
-      dotColor: 'var(--status-approved-fg)',
-      pulse: true,
-    },
-    on_break: {
-      label: 'On break · Paused',
-      badgeBg: 'var(--status-pending-bg)',
-      badgeFg: 'var(--status-pending-fg)',
-      dotColor: 'var(--status-pending-fg)',
-      pulse: false,
-    },
-    wrapped: {
-      label: 'Shift Wrapped · Saved to DTR',
-      badgeBg: 'var(--status-self-bg)',
-      badgeFg: 'var(--status-self-fg)',
-      dotColor: 'var(--status-self-fg)',
-      pulse: false,
-    },
-  };
-
-  const currentStatus = statusMeta[shiftState];
-
-  return (
-    <div
-      id="preview"
-      className="animate-hero-delay-4 overflow-hidden rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[0_20px_50px_-28px_rgba(24,24,27,0.16)]"
-    >
-      {/* Workspace Window Chrome + Interactive 3-Tab Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-5 py-2.5 sm:px-6">
-        <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-hairline)]" aria-hidden="true" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-hairline)]" aria-hidden="true" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-hairline)]" aria-hidden="true" />
-          <span className="ml-2 text-xs font-medium text-[var(--text-secondary)]">
-            ojt-flow.vercel.app · Personal Workspace
-          </span>
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Interactive product preview tabs"
-          className="inline-flex items-center gap-1 rounded-[10px] bg-[var(--bg-canvas)]/60 p-1"
-        >
-          {(
-            [
-              { id: 'shift', label: 'Live Shift Timer' },
-              { id: 'journal', label: 'Accomplishment Journal' },
-              { id: 'dtr', label: 'Philippine DTR' },
-            ] as const
-          ).map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  'pressable min-h-9 rounded-[8px] px-3 text-xs font-medium transition-colors duration-150',
-                  active
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Tab Panel 1: Live Shift Timer */}
-      {activeTab === 'shift' && (
-        <div
-          key="pv-shift"
-          className="animate-panel-in grid grid-cols-1 items-center gap-7 p-6 sm:p-8 lg:grid-cols-12"
-        >
-          <div className="space-y-4 lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors duration-150"
-                style={{ backgroundColor: currentStatus.badgeBg, color: currentStatus.badgeFg }}
-              >
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 rounded-full',
-                    currentStatus.pulse && 'animate-live-dot',
-                  )}
-                  style={{ backgroundColor: currentStatus.dotColor }}
-                  aria-hidden="true"
-                />
-                {currentStatus.label}
-              </span>
-              <span className="tabular-nums text-xs text-[var(--text-secondary)]">
-                Asia/Manila · Metro Civic &amp; Operations PH
-              </span>
-            </div>
-
-            <div className="tabular-nums text-[40px] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[48px]">
-              {formatDuration(elapsedSeconds)}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {shiftState === 'idle' && (
-                <Button onClick={() => setShiftState('working')} className="px-5">
-                  <Clock className="h-4 w-4" aria-hidden="true" />
-                  Time In
-                </Button>
-              )}
-
-              {(shiftState === 'working' || shiftState === 'on_break') && (
-                <>
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      setShiftState((prev) => (prev === 'working' ? 'on_break' : 'working'))
-                    }
-                  >
-                    {shiftState === 'working' ? (
-                      <>
-                        <Coffee className="h-4 w-4" aria-hidden="true" />
-                        Start break
-                      </>
-                    ) : (
-                      <>
-                        <Play className="h-4 w-4" aria-hidden="true" />
-                        Resume shift
-                      </>
-                    )}
-                  </Button>
-                  <Button onClick={() => setShiftState('wrapped')}>
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                    Time Out
-                  </Button>
-                </>
-              )}
-
-              {shiftState === 'wrapped' && (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setShiftState('idle');
-                    setElapsedSeconds(0);
-                  }}
-                >
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  Reset preview
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Apple-Health-inspired Progress Ring Card */}
-          <div className="flex items-center justify-between gap-4 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-5 lg:col-span-5">
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-[var(--text-secondary)]">Required OJT Hours</p>
-              <p className="tabular-nums text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-                {baseHours.toFixed(1)}h{' '}
-                <span className="text-sm font-normal text-[var(--text-secondary)]">/ 486h</span>
-              </p>
-              <p className="tabular-nums text-xs text-[var(--text-secondary)]">
-                {Math.max(0, 486 - baseHours).toFixed(1)}h remaining · Expected completion: Feb 18
-              </p>
-            </div>
-
-            <svg
-              width="76"
-              height="76"
-              viewBox="0 0 76 76"
-              className="shrink-0"
-              aria-label={`${Math.round(pct)} percent completed`}
-            >
-              <circle
-                cx="38"
-                cy="38"
-                r="32"
-                fill="none"
-                stroke="var(--border-hairline)"
-                strokeWidth="6"
-              />
-              <circle
-                cx="38"
-                cy="38"
-                r="32"
-                fill="none"
-                stroke="var(--accent-primary)"
-                strokeWidth="6"
-                strokeDasharray={RING_CIRCUMFERENCE}
-                strokeDashoffset={ringOffset}
-                strokeLinecap="round"
-                transform="rotate(-90 38 38)"
-                className="ring-progress"
-              />
-              <text
-                x="38"
-                y="42"
-                textAnchor="middle"
-                className="tabular-nums fill-[var(--text-primary)] text-[13px] font-semibold"
-              >
-                {Math.round(pct)}%
-              </text>
-            </svg>
-          </div>
-        </div>
-      )}
-
-      {/* Tab Panel 2: Accomplishment Journal */}
-      {activeTab === 'journal' && (
-        <div
-          key="pv-journal"
-          className="animate-panel-in grid grid-cols-1 items-start gap-6 p-6 sm:p-8 lg:grid-cols-12"
-        >
-          <div className="space-y-2.5 lg:col-span-8">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
-                Thu, Dec 24, 2026
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-self-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--status-self-fg)]">
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                Private entry
-              </span>
-            </div>
-            <h3 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-              Completed weekly operations audit &amp; handover report
-            </h3>
-            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              Assisted Supervisor Marco Reyes in reconciling weekly intake records, preparing the
-              department summary sheet, and organizing shift handover documentation.
-            </p>
-          </div>
-
-          <div className="space-y-2.5 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 lg:col-span-4">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">
-              Skills &amp; Tools Tagged
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {['Documentation', 'MS Excel', 'Reporting', 'Teamwork'].map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Tab Panel 3: Philippine DTR */}
-      {activeTab === 'dtr' && (
-        <div key="pv-dtr" className="animate-panel-in space-y-4 p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                Daily Time Record · Dec 16–31, 2026
-              </h3>
-              <p className="text-xs text-[var(--text-secondary)]">
-                CSC Form 48 Layout · Asia/Manila (UTC+8)
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
-              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              Print-ready A4 layout
-            </span>
-          </div>
-
-          <div className="overflow-x-auto rounded-[10px] border border-[var(--border-hairline)]">
-            <table className="tabular-nums w-full text-left text-xs">
-              <thead className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">Date</th>
-                  <th className="px-4 py-2.5 font-medium">Time In</th>
-                  <th className="px-4 py-2.5 font-medium">Break</th>
-                  <th className="px-4 py-2.5 font-medium">Time Out</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Credited</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-hairline)]">
-                <tr>
-                  <td className="px-4 py-2.5 font-medium">Dec 21 (Mon)</td>
-                  <td className="px-4 py-2.5 text-[var(--text-secondary)]">08:01 AM</td>
-                  <td className="px-4 py-2.5 text-[var(--text-secondary)]">60m</td>
-                  <td className="px-4 py-2.5 text-[var(--text-secondary)]">05:04 PM</td>
-                  <td className="px-4 py-2.5 text-right font-semibold">8.00h</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2.5 font-medium">Dec 22 (Tue)</td>
-                  <td className="px-4 py-2.5 text-[var(--text-secondary)]">07:58 AM</td>
-                  <td className="px-4 py-2.5 text-[var(--text-secondary)]">60m</td>
-                  <td className="px-4 py-2.5 text-[var(--text-secondary)]">05:01 PM</td>
-                  <td className="px-4 py-2.5 text-right font-semibold">8.00h</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2.5 font-medium">Dec 23 (Wed)</td>
-                  <td className="px-4 py-2.5 text-[var(--text-secondary)]">08:00 AM</td>
-                  <td className="px-4 py-2.5 text-[var(--text-secondary)]">60m Auto</td>
-                  <td className="px-4 py-2.5 text-[var(--text-secondary)]">05:00 PM</td>
-                  <td className="px-4 py-2.5 text-right font-semibold">8.00h</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+function formatElapsed(totalSeconds: number): string {
+  const hrs = Math.floor(totalSeconds / 3600);
+  const mins = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+  return [hrs, mins, secs].map((v) => String(v).padStart(2, '0')).join(':');
 }
 
 export function LandingPage() {
   const { user, isLoading } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();
-  const featuresReveal = useReveal<HTMLElement>();
-  const privacyReveal = useReveal<HTMLElement>();
-  const ctaReveal = useReveal<HTMLElement>();
+
+  // Interactive Hero Phone Shift Sandbox
+  const [shiftState, setShiftState] = useState<SandboxState>('idle');
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [activeTab, setActiveTab] = useState<PreviewTab>('shift');
+
+  const stepsReveal = useReveal();
+  const showcaseReveal = useReveal();
+  const privacyReveal = useReveal();
+
+  useEffect(() => {
+    if (shiftState !== 'working') return;
+    const id = window.setInterval(() => {
+      setElapsedSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [shiftState]);
 
   if (!isLoading && user) {
     return <Navigate to="/app" replace />;
   }
 
+  const baseHours = 216 + elapsedSeconds / 3600;
+  const pct = Math.min(100, (baseHours / 486) * 100);
+  const ringOffset = RING_CIRCUMFERENCE * (1 - pct / 100);
+
   return (
-    <div className="safe-top safe-bottom flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Sticky Marketing Navigation */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-xs">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-8">
-          <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold tracking-tight">
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Sticky Swiss Editorial Navigation */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/92 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-8">
+          <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 text-[15px] font-semibold tracking-tight">
             <BrandMark className="h-8 w-8" />
             <span>OJT Flow</span>
           </Link>
 
-          <nav aria-label="Landing navigation" className="hidden items-center gap-7 md:flex">
+          <nav aria-label="Landing navigation" className="hidden items-center gap-8 md:flex">
             <a
-              href="#features"
+              href="#how-it-works"
               className="text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
             >
-              Features
+              How it works
             </a>
             <a
               href="#dtr"
@@ -444,255 +114,603 @@ export function LandingPage() {
               <Link to="/auth/login">Sign in</Link>
             </Button>
             <Button asChild>
-              <Link to="/auth/register">Start tracking free</Link>
+              <Link to="/auth/register">Start free</Link>
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1">
-        {/* Centered Hero + Interactive 3-Tab Live Workspace Showcase */}
-        <section className="mx-auto flex max-w-[1200px] flex-col gap-10 px-4 pb-12 pt-10 sm:px-8 sm:pt-14">
-          <div className="mx-auto flex max-w-[740px] flex-col items-center gap-4 text-center">
-            <span className="animate-hero-in inline-flex items-center gap-1.5 rounded-full bg-[var(--status-self-bg)] px-3 py-1 text-xs font-medium text-[var(--status-self-fg)]">
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              Personal Mode · Private by default · Offline PWA
-            </span>
+      <main>
+        {/* STYLE 2 · SWISS EDITORIAL ATELIER SPLIT HERO */}
+        <section className="mx-auto max-w-[1240px] px-4 pb-16 pt-10 sm:px-8 sm:pt-14 lg:pb-24 lg:pt-16">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+            {/* Left 6 cols: Editorial Headline + CTAs + Architectural Metric Bar */}
+            <div className="space-y-6 lg:col-span-6">
+              <span className="animate-hero-in inline-flex items-center gap-2 rounded-full bg-[var(--status-self-bg)] px-3.5 py-1.5 text-xs font-semibold text-[var(--status-self-fg)]">
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                Personal Mode · Offline-First PWA
+              </span>
 
-            <h1 className="animate-hero-delay-1 text-balance text-[34px] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[48px]">
-              Your internship. Your hours. Your progress.
-            </h1>
+              <h1 className="animate-hero-delay-1 text-[40px] font-bold leading-[1.04] tracking-[-0.036em] text-[var(--text-primary)] sm:text-[56px]">
+                Every internship hour,{' '}
+                <span className="text-[var(--accent-primary)]">documented cleanly.</span>
+              </h1>
 
-            <p className="animate-hero-delay-2 max-w-[600px] text-pretty text-[15px] leading-relaxed text-[var(--text-secondary)] sm:text-base">
-              A calm personal companion for students and OJT interns to clock daily shifts,
-              document accomplishments, and export clean Philippine Daily Time Records—without
-              complicated HR software.
-            </p>
+              <p className="animate-hero-delay-2 max-w-[500px] text-[15.5px] leading-relaxed text-[var(--text-secondary)] sm:text-[16.5px]">
+                Built for Filipino student interns. Clock daily shifts in one tap from your phone,
+                keep private accomplishment reflections, and print crisp Philippine CSC Form 48
+                DTRs — without complicated HR software.
+              </p>
 
-            <div className="animate-hero-delay-3 flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              <Button asChild className="px-6">
-                <Link to="/auth/register">
-                  Start tracking free
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-              <Button variant="secondary" asChild className="px-6">
-                <a href="#preview">
-                  <PlayCircle className="h-4 w-4" aria-hidden="true" />
-                  Try live workspace
-                </a>
-              </Button>
+              <div className="animate-hero-delay-3 flex flex-wrap items-center gap-3 pt-1">
+                <Button asChild className="min-h-12 px-6 text-[14.5px] font-semibold">
+                  <Link to="/auth/register">
+                    Create free workspace
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button variant="secondary" asChild className="min-h-12 px-5 text-[14.5px]">
+                  <Link to="/auth/login">Try Demo QA Account</Link>
+                </Button>
+              </div>
+
+              {/* Architectural 3-Column Metric Bar */}
+              <div className="animate-hero-delay-4 grid grid-cols-3 gap-4 border-t border-[var(--border-hairline)] pt-6">
+                <div>
+                  <p className="tabular-nums text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">
+                    486h / 600h
+                  </p>
+                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">PH university presets</p>
+                </div>
+                <div>
+                  <p className="text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">
+                    CSC Form 48
+                  </p>
+                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">A4 PDF &amp; Excel CSV</p>
+                </div>
+                <div>
+                  <p className="text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">
+                    100% Private
+                  </p>
+                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">No company required</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right 6 cols: Signature Layered A4 CSC Form 48 Paper + Floating Interactive Phone */}
+            <div className="animate-hero-delay-2 relative lg:col-span-6">
+              {/* Background A4 Paper Document (Desktop & Tablet) */}
+              <div className="hidden rounded-[18px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-floating)] sm:ml-14 sm:block">
+                <div className="border-b border-[var(--border-hairline)] pb-3 text-center">
+                  <p className="text-xs font-bold tracking-wider text-[var(--text-primary)]">
+                    DAILY TIME RECORD (OJT)
+                  </p>
+                  <p className="tabular-nums mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                    CSC Form 48 Style · Dec 16–31, 2026 · Asia/Manila
+                  </p>
+                </div>
+                <table className="mt-3 w-full border-collapse text-left text-[11.5px] tabular-nums">
+                  <thead>
+                    <tr className="bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]">
+                      <th className="rounded-l-[6px] px-2.5 py-1.5 font-semibold">Date</th>
+                      <th className="px-2.5 py-1.5 font-semibold">AM In</th>
+                      <th className="px-2.5 py-1.5 font-semibold">PM Out</th>
+                      <th className="rounded-r-[6px] px-2.5 py-1.5 text-right font-semibold">
+                        Credited
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                    <tr>
+                      <td className="px-2.5 py-2 font-medium">Dec 21 · Mon</td>
+                      <td className="px-2.5 py-2 text-[var(--text-secondary)]">08:00 AM</td>
+                      <td className="px-2.5 py-2 text-[var(--text-secondary)]">05:01 PM</td>
+                      <td className="px-2.5 py-2 text-right font-semibold text-[var(--accent-primary)]">
+                        8h 00m
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-2.5 py-2 font-medium">Dec 22 · Tue</td>
+                      <td className="px-2.5 py-2 text-[var(--text-secondary)]">08:02 AM</td>
+                      <td className="px-2.5 py-2 text-[var(--text-secondary)]">05:00 PM</td>
+                      <td className="px-2.5 py-2 text-right font-semibold text-[var(--accent-primary)]">
+                        7h 58m
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-2.5 py-2 font-medium">Dec 23 · Wed</td>
+                      <td className="px-2.5 py-2 text-[var(--text-secondary)]">07:59 AM</td>
+                      <td className="px-2.5 py-2 text-[var(--text-secondary)]">05:03 PM</td>
+                      <td className="px-2.5 py-2 text-right font-semibold text-[var(--accent-primary)]">
+                        8h 00m
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-2.5 py-2 font-medium">Dec 24 · Thu</td>
+                      <td className="px-2.5 py-2 text-[var(--text-muted)]">Holiday</td>
+                      <td className="px-2.5 py-2 text-[var(--text-muted)]">Christmas Eve</td>
+                      <td className="px-2.5 py-2 text-right text-[var(--text-muted)]">Excluded</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div className="mt-3 flex items-center justify-between rounded-[10px] bg-[var(--bg-subtle)] px-3 py-2 text-[11.5px] font-semibold">
+                  <span className="text-[var(--text-secondary)]">Total Period Credited</span>
+                  <span className="tabular-nums text-[var(--accent-primary)]">216.0h / 486h</span>
+                </div>
+              </div>
+
+              {/* Floating Interactive Dark-Bezel Phone Mockup (Live Shift Sandbox!) */}
+              <div className="relative mx-auto w-full max-w-[320px] rounded-[34px] bg-[#111315] p-3 text-[#F4F4F5] shadow-[0_32px_70px_-16px_rgba(15,23,42,0.45)] ring-1 ring-white/12 transition-transform duration-300 ease-out hover:-translate-y-1 sm:-mt-28 sm:ml-0 sm:max-w-[295px]">
+                <div className="rounded-[25px] border border-[#2B3038] bg-[#181B1F] p-4">
+                  <div className="mx-auto mb-3 h-4 w-16 rounded-full bg-[#0A0C0E]" aria-hidden="true" />
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-semibold text-[#A1A1AA]">NexusLabs PH</span>
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold',
+                        shiftState === 'working'
+                          ? 'bg-[#052E16] text-[#4ADE80]'
+                          : shiftState === 'on_break'
+                            ? 'bg-[#451A03] text-[#FBBF24]'
+                            : shiftState === 'wrapped'
+                              ? 'bg-[#042F2E] text-[#2DD4BF]'
+                              : 'bg-[#22262C] text-[#A1A1AA]',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'h-1.5 w-1.5 rounded-full',
+                          shiftState === 'working'
+                            ? 'animate-live-dot bg-[#4ADE80]'
+                            : shiftState === 'on_break'
+                              ? 'bg-[#FBBF24]'
+                              : 'bg-[#2DD4BF]',
+                        )}
+                      />
+                      {shiftState === 'working'
+                        ? 'Clocked in'
+                        : shiftState === 'on_break'
+                          ? 'On break'
+                          : shiftState === 'wrapped'
+                            ? 'Shift wrapped'
+                            : 'Tap to test'}
+                    </span>
+                  </div>
+
+                  <p className="tabular-nums mt-2 text-[34px] font-bold leading-none tracking-tight text-white">
+                    {formatElapsed(elapsedSeconds)}
+                  </p>
+                  <p className="mt-1.5 text-[11px] text-[#71717A]">
+                    08:00 AM – 05:00 PM · Auto 60m break
+                  </p>
+
+                  {/* Interactive Sandbox Buttons */}
+                  <div className="mt-4 flex gap-2">
+                    {shiftState === 'idle' && (
+                      <button
+                        type="button"
+                        onClick={() => setShiftState('working')}
+                        className="pressable inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#2DD4BF] px-3 text-xs font-semibold text-[#042F2E]"
+                      >
+                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                        Time In
+                      </button>
+                    )}
+
+                    {shiftState === 'working' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setShiftState('on_break')}
+                          className="pressable inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[10px] border border-[#2B3038] bg-[#22262C] px-2.5 text-xs font-semibold text-[#F4F4F5]"
+                        >
+                          <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
+                          Break
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShiftState('wrapped')}
+                          className="pressable inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[10px] bg-[#2DD4BF] px-2.5 text-xs font-semibold text-[#042F2E]"
+                        >
+                          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                          Time Out
+                        </button>
+                      </>
+                    )}
+
+                    {shiftState === 'on_break' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setShiftState('working')}
+                          className="pressable inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[10px] bg-[#2DD4BF] px-2.5 text-xs font-semibold text-[#042F2E]"
+                        >
+                          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                          Resume
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShiftState('wrapped')}
+                          className="pressable inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[10px] border border-[#2B3038] bg-[#22262C] px-2.5 text-xs font-semibold text-[#F4F4F5]"
+                        >
+                          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                          Time Out
+                        </button>
+                      </>
+                    )}
+
+                    {shiftState === 'wrapped' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShiftState('idle');
+                          setElapsedSeconds(0);
+                        }}
+                        className="pressable inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[10px] border border-[#2B3038] bg-[#22262C] px-3 text-xs font-semibold text-[#F4F4F5]"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        Reset demo
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Mini Progress Strip */}
+                  <div className="mt-3.5 flex items-center justify-between rounded-[12px] border border-[#2B3038] bg-[#111315] px-3 py-2.5">
+                    <div>
+                      <p className="text-[10px] font-medium text-[#71717A]">OJT PROGRESS</p>
+                      <p className="tabular-nums text-xs font-semibold text-white">
+                        {baseHours.toFixed(1)} / 486h
+                      </p>
+                    </div>
+                    <span className="tabular-nums text-xs font-bold text-[#2DD4BF]">
+                      {Math.round(pct)}%
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-
-          <InteractiveWorkspaceShowcase />
         </section>
 
-        {/* Built for Student Interns Strip */}
-        <section className="border-y border-[var(--border-hairline)] bg-[var(--bg-surface)] py-5">
-          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 sm:px-8">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Built for all courses, internships &amp; practicum programs
-            </span>
-            <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-[var(--text-secondary)]">
-              <span>200h – 1000h+ presets (All Courses)</span>
-              <span>Asia/Manila (UTC+8)</span>
-              <span>CSC Form 48 PDF &amp; CSV</span>
-              <span>PH Holiday-aware forecast</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Asymmetric 7/5 + 5/7 Bento Feature Grid */}
+        {/* 3-Step Visual "How OJT Flow Works" Section (Zero Confusion from Day 1) */}
         <section
-          id="features"
-          ref={featuresReveal.ref}
+          id="how-it-works"
+          ref={stepsReveal.ref}
           className={cn(
-            'reveal-base mx-auto max-w-[1200px] space-y-8 px-4 py-14 sm:px-8',
-            featuresReveal.visible ? 'reveal-visible' : 'reveal-hidden',
+            'reveal-base border-y border-[var(--border-hairline)] bg-[var(--bg-surface)] py-16',
+            stepsReveal.visible ? 'reveal-visible' : 'reveal-hidden',
           )}
         >
-          <div className="max-w-[640px] space-y-1.5">
-            <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-              Everything your OJT requires, nothing you don&apos;t.
-            </h2>
-            <p className="text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]">
-              Designed with calm daily clarity, deterministic attendance rules, and transparent
-              progress visibility.
-            </p>
-          </div>
+          <div className="mx-auto max-w-[1240px] space-y-10 px-4 sm:px-8">
+            <div className="max-w-[580px] space-y-2">
+              <p className="text-xs font-semibold text-[var(--accent-primary)]">
+                Simple from day one
+              </p>
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                Three calm steps. Zero HR spreadsheet headaches.
+              </h2>
+            </div>
 
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* Card 1 (7 cols): Attendance & Audit Trail */}
-            <article className="bento-card flex flex-col justify-between gap-6 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-7">
-              <div className="space-y-2">
-                <span className="text-xs font-medium text-[var(--accent-primary)]">
-                  Attendance &amp; Audit Trail
-                </span>
-                <h3 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                  Every punch preserved. Never overwritten.
-                </h3>
-                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                  Time In, Start Break, Resume, and Time Out are logged with exact timestamps. Need
-                  a correction? Adjustments layer transparently beside the original raw punch.
-                </p>
-              </div>
-              <div className="tabular-nums space-y-2 rounded-[10px] bg-[var(--bg-subtle)] p-4 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-[var(--text-primary)]">08:02 AM · Time In</span>
-                  <span className="text-[var(--text-secondary)]">Synced · Asia/Manila</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-[var(--text-primary)]">
-                    12:00 PM – 01:00 PM · Lunch Break
-                  </span>
-                  <span className="text-[var(--text-secondary)]">60m deducted</span>
-                </div>
-              </div>
-            </article>
-
-            {/* Card 2 (5 cols): Offline-First PWA */}
-            <article className="bento-card flex flex-col justify-between gap-6 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-5">
-              <div className="space-y-2">
-                <span className="text-xs font-medium text-[var(--accent-primary)]">
-                  Offline-First PWA
-                </span>
-                <h3 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                  Clock in even without Wi-Fi.
-                </h3>
-                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                  Install OJT Flow on your phone or laptop. Punches and journal drafts queue safely
-                  in IndexedDB and sync automatically the moment you reconnect.
-                </p>
-              </div>
-              <div className="flex items-center gap-2 rounded-[10px] bg-[var(--status-pending-bg)] px-4 py-2.5 text-xs font-medium text-[var(--status-pending-fg)]">
-                <Cloud className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Offline queue ready · Zero lost shifts</span>
-              </div>
-            </article>
-
-            {/* Card 3 (5 cols): Accomplishment Journal */}
-            <article className="bento-card flex flex-col justify-between gap-6 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-5">
-              <div className="space-y-2">
-                <span className="text-xs font-medium text-[var(--accent-primary)]">
-                  Accomplishment Journal
-                </span>
-                <h3 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                  Turn daily notes into weekly reports.
-                </h3>
-                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                  Tag skills learned, projects handled, and blockers solved—plus attach compressed
-                  proof screenshots—then compile your weekly OJT report automatically.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {['React', 'PostgreSQL', 'API Design', 'QA Testing'].map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full bg-[var(--bg-subtle)] px-3 py-1 text-xs font-medium text-[var(--text-primary)]"
+            <div className="grid gap-5 md:grid-cols-3">
+              {[
+                {
+                  num: '01',
+                  icon: Clock,
+                  title: 'Clock in from your phone',
+                  desc: 'Tap Time In, Start Break, or Time Out in one second — even offline in a basement office or commute. Every punch syncs automatically.',
+                },
+                {
+                  num: '02',
+                  icon: BookOpen,
+                  title: 'Capture daily accomplishments',
+                  desc: 'Jot down tasks, tag skills learned, and save privately by default. Made a wrong tap? Void or adjust any punch with a clear audit trail.',
+                },
+                {
+                  num: '03',
+                  icon: FileSpreadsheet,
+                  title: 'Export submission-ready DTRs',
+                  desc: 'Download a crisp Philippine CSC Form 48 PDF, Excel-safe CSV, or share a live read-only verification link with your OJT adviser.',
+                },
+              ].map((step) => {
+                const Icon = step.icon;
+                return (
+                  <article
+                    key={step.num}
+                    className="bento-card flex flex-col justify-between gap-4 rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-6"
                   >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </article>
-
-            {/* Card 4 (7 cols): Philippine OJT DTR Generator */}
-            <article
-              id="dtr"
-              className="bento-card flex flex-col justify-between gap-6 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-7"
-            >
-              <div className="space-y-2">
-                <span className="text-xs font-medium text-[var(--accent-primary)]">
-                  Philippine OJT DTR Generator
-                </span>
-                <h3 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                  Clean, submission-ready DTRs in one click.
-                </h3>
-                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                  Select any cut-off period, review credited hours, and export a crisp CSC Form
-                  48-style PDF or Excel-safe CSV with signature lines for your adviser and
-                  supervisor.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-medium">
-                <span className="text-[var(--text-secondary)]">
-                  Includes &ldquo;Self-logged in OJT Flow Personal Mode&rdquo; attribution
-                </span>
-                <span className="text-[var(--accent-primary)]">PDF / CSV / Print Ready</span>
-              </div>
-            </article>
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-[11px] bg-[var(--status-self-bg)] text-[var(--status-self-fg)]">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="tabular-nums text-xs font-bold text-[var(--text-muted)]">
+                        {step.num}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      <h3 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
+                        {step.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                        {step.desc}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </div>
         </section>
 
-        {/* Personal Mode vs Optional Organization Link */}
+        {/* Interactive 3-Tab Product Explorer */}
+        <section
+          id="dtr"
+          ref={showcaseReveal.ref}
+          className={cn(
+            'reveal-base mx-auto max-w-[1240px] space-y-6 px-4 py-16 sm:px-8',
+            showcaseReveal.visible ? 'reveal-visible' : 'reveal-hidden',
+          )}
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-[540px] space-y-1.5">
+              <p className="text-xs font-semibold text-[var(--accent-primary)]">
+                Interactive preview
+              </p>
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                Built around the exact tools Filipino interns need.
+              </h2>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Interactive product preview tabs"
+              className="grid w-full grid-cols-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 sm:inline-flex sm:w-auto"
+            >
+              {(
+                [
+                  { id: 'shift', label: 'Hours Ring' },
+                  { id: 'journal', label: 'Accomplishment Journal' },
+                  { id: 'dtr', label: 'Philippine DTR' },
+                ] as const
+              ).map((t) => {
+                const active = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveTab(t.id)}
+                    className={cn(
+                      'pressable min-h-10 rounded-[9px] px-3.5 text-xs font-medium transition-colors',
+                      active
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-[var(--shadow-primary-btn)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-[18px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-card)] sm:p-8">
+            {activeTab === 'shift' && (
+              <div key="tab-shift" className="animate-panel-in grid items-center gap-8 lg:grid-cols-12">
+                <div className="space-y-3 lg:col-span-7">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-self-bg)] px-3 py-1 text-xs font-medium text-[var(--status-self-fg)]">
+                    <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+                    Offline-first PWA · PH Holiday-aware forecast
+                  </span>
+                  <h3 className="text-xl font-semibold tracking-tight">
+                    Always know your exact completion date.
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                    Automatically skips Philippine regular and special non-working holidays, deducts
+                    lunch breaks fairly, and lets you simulate weekend or make-up shifts with
+                    What-If Forecast.
+                  </p>
+                </div>
+                <div className="flex items-center justify-between gap-4 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5 lg:col-span-5">
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-[var(--text-secondary)]">
+                      Required OJT Hours
+                    </p>
+                    <p className="tabular-nums text-2xl font-bold tracking-tight">
+                      {baseHours.toFixed(1)}h{' '}
+                      <span className="text-sm font-normal text-[var(--text-secondary)]">/ 486h</span>
+                    </p>
+                    <p className="tabular-nums text-xs text-[var(--text-secondary)]">
+                      {Math.max(0, 486 - baseHours).toFixed(1)}h remaining · Expected completion:
+                      Feb 18
+                    </p>
+                  </div>
+                  <svg width="78" height="78" viewBox="0 0 78 78" className="shrink-0" aria-hidden="true">
+                    <circle
+                      cx="39"
+                      cy="39"
+                      r="32"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="6"
+                      className="text-[var(--border-hairline)]"
+                    />
+                    <circle
+                      cx="39"
+                      cy="39"
+                      r="32"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="6"
+                      strokeDasharray={RING_CIRCUMFERENCE}
+                      strokeDashoffset={ringOffset}
+                      strokeLinecap="round"
+                      transform="rotate(-90 39 39)"
+                      className="ring-progress text-[var(--accent-primary)]"
+                    />
+                    <text
+                      x="39"
+                      y="43"
+                      textAnchor="middle"
+                      className="tabular-nums fill-[var(--text-primary)] text-[13px] font-semibold"
+                    >
+                      {Math.round(pct)}%
+                    </text>
+                  </svg>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'journal' && (
+              <div key="tab-journal" className="animate-panel-in grid items-start gap-6 lg:grid-cols-12">
+                <div className="space-y-2.5 lg:col-span-8">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
+                      Thu, Dec 24, 2026
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-self-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--status-self-fg)]">
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      Private entry
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-semibold tracking-tight">
+                    Refactored DTR export query &amp; added unit tests
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                    Paired with Engr. Marco Reyes to optimize weekly attendance aggregation in
+                    PostgreSQL and verified lunch-break deductions across split shifts.
+                  </p>
+                </div>
+                <div className="space-y-2 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 lg:col-span-4">
+                  <p className="text-xs font-medium text-[var(--text-secondary)]">
+                    Skills &amp; Stack Tagged
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {['TypeScript', 'PostgreSQL', 'Testing'].map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'dtr' && (
+              <div key="tab-dtr" className="animate-panel-in space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-semibold">Daily Time Record · Dec 16–31, 2026</h3>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Maya Santos · PUP BSCS · NexusLabs PH
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-3 py-1 text-xs font-medium text-[var(--text-primary)]">
+                    <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                    Print-ready A4 PDF &amp; CSV
+                  </span>
+                </div>
+                <div className="overflow-x-auto rounded-[10px] border border-[var(--border-hairline)]">
+                  <table className="w-full text-left text-xs tabular-nums">
+                    <thead className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-medium">
+                      <tr>
+                        <th className="px-4 py-2.5">Date</th>
+                        <th className="px-4 py-2.5">Time In</th>
+                        <th className="px-4 py-2.5">Break</th>
+                        <th className="px-4 py-2.5">Time Out</th>
+                        <th className="px-4 py-2.5 text-right">Credited</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-hairline)]">
+                      <tr>
+                        <td className="px-4 py-2.5">Dec 21 (Mon)</td>
+                        <td className="px-4 py-2.5">08:01 AM</td>
+                        <td className="px-4 py-2.5">60m</td>
+                        <td className="px-4 py-2.5">05:04 PM</td>
+                        <td className="px-4 py-2.5 text-right font-semibold">8.00h</td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-2.5">Dec 22 (Tue)</td>
+                        <td className="px-4 py-2.5">07:58 AM</td>
+                        <td className="px-4 py-2.5">60m</td>
+                        <td className="px-4 py-2.5">05:01 PM</td>
+                        <td className="px-4 py-2.5 text-right font-semibold">8.00h</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Personal Mode vs Optional Organization Mode */}
         <section
           id="personal-mode"
           ref={privacyReveal.ref}
           className={cn(
-            'reveal-base border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] py-14',
+            'reveal-base border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] py-16',
             privacyReveal.visible ? 'reveal-visible' : 'reveal-hidden',
           )}
         >
-          <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-4 sm:px-8 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-10 px-4 sm:px-8 lg:grid-cols-2">
             <div className="space-y-4">
               <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--status-self-bg)] px-3 py-1 text-xs font-medium text-[var(--status-self-fg)]">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 Privacy Architecture
               </span>
-              <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
                 Personal Mode first. Organizations are always optional.
               </h2>
               <p className="text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]">
-                You never need a company account or supervisor invite to use OJT Flow. Your
-                attendance, placements, and journal entries belong to you and remain private by
-                default.
+                Most interns only ever need Personal Mode — zero company approval required. Connect
+                to a host organization later only if your supervisor sends you an invite link.
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="bento-card space-y-3 rounded-[14px] border border-[var(--accent-primary)] bg-[var(--bg-canvas)] p-6">
-                <span className="text-xs font-medium text-[var(--accent-primary)]">
+              <div className="rounded-[14px] border-2 border-[var(--accent-primary)] bg-[var(--bg-canvas)] p-5">
+                <span className="text-xs font-semibold text-[var(--accent-primary)]">
                   Default · Always Free
                 </span>
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                  Personal Mode
-                </h3>
-                <ul className="space-y-1.5 text-sm text-[var(--text-secondary)]">
+                <h3 className="mt-1 text-base font-semibold">Personal Mode</h3>
+                <ul className="mt-3 space-y-2 text-xs text-[var(--text-secondary)]">
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
-                    <span>Unlimited shift tracking &amp; placements</span>
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
+                    Unlimited shift tracking &amp; placements
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
-                    <span>Private accomplishment journal</span>
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
+                    Private accomplishment journal
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
-                    <span>Printable DTR &amp; weekly reports</span>
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
+                    Printable PH CSC Form 48 PDF &amp; CSV
                   </li>
                 </ul>
               </div>
 
-              <div className="bento-card space-y-3 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-6">
+              <div className="rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5">
                 <span className="text-xs font-medium text-[var(--text-secondary)]">
                   Optional · Invite Only
                 </span>
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                  Organization Link
-                </h3>
-                <ul className="space-y-1.5 text-sm text-[var(--text-secondary)]">
+                <h3 className="mt-1 text-base font-semibold">Organization Link</h3>
+                <ul className="mt-3 space-y-2 text-xs text-[var(--text-secondary)]">
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                    <span>Rotating HMAC QR kiosk check-in</span>
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                    Rotating HMAC QR kiosk check-in
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                    <span>Streamlined supervisor verification</span>
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                    Supervisor shift review &amp; approvals
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                    <span>Personal journal stays private</span>
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                    Personal journal stays strictly private
                   </li>
                 </ul>
               </div>
@@ -701,33 +719,21 @@ export function LandingPage() {
         </section>
 
         {/* Final CTA */}
-        <section
-          ref={ctaReveal.ref}
-          className={cn(
-            'reveal-base mx-auto max-w-[1200px] px-4 py-14 sm:px-8',
-            ctaReveal.visible ? 'reveal-visible' : 'reveal-hidden',
-          )}
-        >
-          <div className="flex flex-col items-center gap-4 rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-10 text-center sm:px-10">
-            <h2 className="text-[28px] font-semibold leading-tight tracking-tight text-[var(--text-primary)] sm:text-[36px]">
+        <section className="mx-auto max-w-[1240px] px-4 py-16 sm:px-8">
+          <div className="flex flex-col items-center gap-4 rounded-[20px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center shadow-[var(--shadow-card)] sm:p-12">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Ready for a calmer OJT?
             </h2>
-            <p className="max-w-[520px] text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]">
-              Set up your first internship placement in under 60 seconds and keep every hour,
-              skill, and DTR organized in one place.
+            <p className="max-w-[500px] text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]">
+              Set up your first internship placement in under 60 seconds and keep every hour, skill,
+              and DTR organized in one place.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-              <Button asChild className="px-6">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <Button asChild className="min-h-12 px-6">
                 <Link to="/auth/register">Create free personal workspace</Link>
               </Button>
-              <Button variant="secondary" asChild className="px-6">
-                <a
-                  href="https://github.com/KeanCaballero/ojt-flow"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View on GitHub
-                </a>
+              <Button variant="secondary" asChild className="min-h-12 px-6">
+                <Link to="/auth/login">Sign in or try Demo QA</Link>
               </Button>
             </div>
           </div>
@@ -736,11 +742,11 @@ export function LandingPage() {
 
       {/* Footer */}
       <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] py-7">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 text-xs text-[var(--text-secondary)] sm:px-8">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-4 text-xs text-[var(--text-secondary)] sm:px-8">
           <div className="flex items-center gap-2">
             <BrandMark className="h-6 w-6" />
             <span className="font-medium text-[var(--text-primary)]">
-              OJT Flow · Your internship. Your hours. Your progress.
+              OJT Flow · Every internship hour, documented cleanly.
             </span>
           </div>
           <nav aria-label="Footer" className="flex items-center gap-5">

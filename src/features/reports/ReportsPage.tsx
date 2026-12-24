@@ -7,7 +7,7 @@ import {
   type ReportOptions,
   type ReportType,
 } from '@shared/domain';
-import { Download, FileSpreadsheet, FileText, Printer, Sparkles } from 'lucide-react';
+import { ChevronDown, Download, FileSpreadsheet, FileText, Printer, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/app/auth-context';
@@ -61,6 +61,7 @@ export function ReportsPage() {
     includePrivateEntries: true,
   });
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [showColumnOptions, setShowColumnOptions] = useState(false);
 
   const { data: attendanceBundle, isLoading: attendanceLoading } = usePlacementAttendance(
     activePlacement,
@@ -191,7 +192,7 @@ export function ReportsPage() {
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Reports &amp; PH DTR</h1>
           <p className="text-xs text-[var(--text-secondary)]">
-            Live A4 preview, vector PDF, Excel-safe CSV, and clean browser print.
+            Pick a template, choose your cut-off dates, and tap PDF or CSV to export.
           </p>
         </div>
 
@@ -346,49 +347,84 @@ export function ReportsPage() {
             </div>
           </div>
 
-          {/* Toggle Options */}
-          <div className="flex flex-wrap gap-2 border-t border-[var(--border-hairline)] pt-3.5 text-xs">
-            {(
-              [
-                ['showSchoolInfo', 'School & Program'],
-                ['showStudentId', 'Student ID'],
-                ['showBreakColumns', 'Break column'],
-                ['showLateUndertime', 'Late / Undertime'],
-                ['showAuditFootnotes', 'Audit footnotes'],
-              ] as const
-            ).map(([key, label]) => (
-              <label
-                key={key}
-                className={`pressable inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium transition-colors ${
-                  options[key]
-                    ? 'border-[var(--accent-primary)]/40 bg-[var(--status-self-bg)]/50 text-[var(--text-primary)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+          {/* Collapsible Column Options (keeps Reports clean & 1-tap on phones) */}
+          <div className="border-t border-[var(--border-hairline)] pt-3">
+            <button
+              type="button"
+              onClick={() => setShowColumnOptions((v) => !v)}
+              aria-expanded={showColumnOptions}
+              className="pressable flex min-h-9 w-full items-center justify-between rounded-[9px] px-1 text-left text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                Customize DTR columns (
+                {
+                  [
+                    options.showSchoolInfo,
+                    options.showStudentId,
+                    options.showBreakColumns,
+                    options.showLateUndertime,
+                    options.showAuditFootnotes,
+                  ].filter(Boolean).length
+                }{' '}
+                active)
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 transition-transform duration-150 ${
+                  showColumnOptions ? 'rotate-180' : ''
                 }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={options[key]}
-                  onChange={(e) =>
-                    setOptions((prev) => ({ ...prev, [key]: e.target.checked }))
-                  }
-                  className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-                />
-                <span>{label}</span>
-              </label>
-            ))}
+                aria-hidden="true"
+              />
+            </button>
 
-            {selectedType === 'weekly_accomplishment' && (
-              <label className="pressable inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent-primary)]/40 bg-[var(--status-self-bg)]/50 px-3 py-1.5 font-medium text-[var(--status-self-fg)]">
-                <input
-                  type="checkbox"
-                  checked={options.includePrivateEntries}
-                  onChange={(e) =>
-                    setOptions((prev) => ({ ...prev, includePrivateEntries: e.target.checked }))
-                  }
-                  className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-                />
-                <span>Include Private entries (for my own submission)</span>
-              </label>
+            {showColumnOptions && (
+              <div className="animate-panel-in mt-2.5 flex flex-wrap gap-2 text-xs">
+                {(
+                  [
+                    ['showSchoolInfo', 'School & Program'],
+                    ['showStudentId', 'Student ID'],
+                    ['showBreakColumns', 'Break column'],
+                    ['showLateUndertime', 'Late / Undertime'],
+                    ['showAuditFootnotes', 'Audit footnotes'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label
+                    key={key}
+                    className={`pressable inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium transition-colors ${
+                      options[key]
+                        ? 'border-[var(--accent-primary)]/40 bg-[var(--status-self-bg)]/50 text-[var(--text-primary)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={options[key]}
+                      onChange={(e) =>
+                        setOptions((prev) => ({ ...prev, [key]: e.target.checked }))
+                      }
+                      className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+
+                {selectedType === 'weekly_accomplishment' && (
+                  <label className="pressable inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent-primary)]/40 bg-[var(--status-self-bg)]/50 px-3 py-1.5 font-medium text-[var(--status-self-fg)]">
+                    <input
+                      type="checkbox"
+                      checked={options.includePrivateEntries}
+                      onChange={(e) =>
+                        setOptions((prev) => ({
+                          ...prev,
+                          includePrivateEntries: e.target.checked,
+                        }))
+                      }
+                      className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
+                    />
+                    <span>Include Private entries (for my own submission)</span>
+                  </label>
+                )}
+              </div>
             )}
           </div>
         </CardContent>

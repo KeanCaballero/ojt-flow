@@ -4,6 +4,7 @@ import {
   Building2,
   CheckCircle2,
   ChevronRight,
+  HelpCircle,
   Loader2,
   LogOut,
   Monitor,
@@ -22,6 +23,7 @@ import { Card, CardContent } from '@/components/ui/Card';
 import { CourseProgramSelect } from '@/components/ui/CourseProgramSelect';
 import { Input } from '@/components/ui/Input';
 import { useTheme, type ThemePreference } from '@/components/ui/ThemeProvider';
+import { triggerAppTourReplay } from '@/features/tour/tourEvents';
 import {
   usePlacements,
   useProfile,
@@ -129,26 +131,49 @@ export function ProfilePage() {
         </CardContent>
       </Card>
 
-      {/* Quick Access to Organization Hub (essential for mobile phone navigation) */}
-      <Link
-        to="/app/org"
-        className="pressable card-interactive flex items-center justify-between gap-3 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] sm:px-5"
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[var(--status-self-bg)] text-[var(--status-self-fg)]">
-            <Building2 className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-[var(--text-primary)]">
-              Organization &amp; Host Invites
-            </p>
-            <p className="truncate text-xs text-[var(--text-secondary)]">
-              Join a host company, paste an invite code, or manage interns.
-            </p>
+      {/* Quick Access Row: Organization Hub + Replay App Tour */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link
+          to="/app/org"
+          className="pressable card-interactive flex items-center justify-between gap-3 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)]"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[var(--status-self-bg)] text-[var(--status-self-fg)]">
+              <Building2 className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                Organization &amp; Invites
+              </p>
+              <p className="truncate text-xs text-[var(--text-secondary)]">
+                Optional — only if your company uses OJT Flow.
+              </p>
+            </div>
           </div>
-        </div>
-        <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-      </Link>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+        </Link>
+
+        <button
+          type="button"
+          onClick={triggerAppTourReplay}
+          className="pressable card-interactive flex items-center justify-between gap-3 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 text-left shadow-[var(--shadow-card)]"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[var(--status-self-bg)] text-[var(--status-self-fg)]">
+              <HelpCircle className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                Replay Interactive App Tour
+              </p>
+              <p className="truncate text-xs text-[var(--text-secondary)]">
+                5-step quick guide to shifts, fixes &amp; DTR exports.
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+        </button>
+      </div>
 
       {/* Personal Identity */}
       <Card>
