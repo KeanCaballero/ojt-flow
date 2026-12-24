@@ -336,3 +336,36 @@ export function useAcceptInviteMutation() {
     },
   });
 }
+
+export function useLeaveOrgMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (organizationId: string) => {
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase.functions.invoke<{
+        left?: boolean;
+        detached_placements?: number;
+        error?: string;
+      }>('org-manage', {
+        body: {
+          action: 'leave_organization',
+          organization_id: organizationId,
+        },
+      });
+      if (error) throw new Error(error.message);
+      if (data?.error) throw new Error(data.error);
+      return {
+        left: Boolean(data?.left),
+        detached_placements: data?.detached_placements ?? 0,
+      };
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['my-organizations'] }),
+        queryClient.invalidateQueries({ queryKey: ['placements'] }),
+        queryClient.invalidateQueries({ queryKey: ['personal-data-counts'] }),
+      ]);
+    },
+  });
+}

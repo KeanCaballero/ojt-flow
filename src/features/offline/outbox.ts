@@ -1,9 +1,14 @@
-import type { DailyAccomplishmentInput, EventType } from '@shared/domain';
+import type {
+  DailyAccomplishmentInput,
+  EventType,
+  JournalConflictSnapshot,
+} from '@shared/domain';
 
 const DB_NAME = 'ojt-flow-offline-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_PUNCHES = 'pending_punches';
 const STORE_JOURNALS = 'pending_journals';
+const STORE_CONFLICTS = 'journal_conflicts';
 
 export const OUTBOX_CHANGED_EVENT = 'ojt-flow-outbox-changed';
 
@@ -29,9 +34,23 @@ export interface PendingJournalItem {
   queuedAt: string;
 }
 
+export interface JournalConflictItem {
+  id: string; // `${placementId}:${entryDate}`
+  userId: string;
+  placementId: string;
+  entryId: string;
+  entryDate: string;
+  serverVersion: number;
+  serverUpdatedAt: string | null;
+  localSnapshot: JournalConflictSnapshot;
+  serverSnapshot: JournalConflictSnapshot;
+  detectedAt: string;
+}
+
 // Graceful in-memory fallback when IndexedDB is unavailable (e.g., private mode / JSDOM tests)
 const memoryPunches = new Map<string, PendingPunchItem>();
 const memoryJournals = new Map<string, PendingJournalItem>();
+const memoryConflicts = new Map<string, JournalConflictItem>();
 
 function notifyOutboxChanged(): void {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
@@ -54,6 +73,10 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORE_JOURNALS)) {
         const store = db.createObjectStore(STORE_JOURNALS, { keyPath: 'id' });
+        store.createIndex('userId', 'userId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORE_CONFLICTS)) {
+        const store = db.createObjectStore(STORE_CONFLICTS, { keyPath: 'id' });
         store.createIndex('userId', 'userId', { unique: false });
       }
     };
@@ -171,14 +194,50 @@ export async function removePendingJournal(id: string): Promise<void> {
   notifyOutboxChanged();
 }
 
+export async function saveJournalConflict(item: JournalConflictItem): Promise<void> {
+  if (!hasIndexedDb()) {
+    memoryConflicts.set(item.id, item);
+    notifyOutboxChanged();
+    return;
+  }
+  await runTx(STORE_CONFLICTS, 'readwrite', (store) => store.put(item));
+  notifyOutboxChanged();
+}
+
+export async function listJournalConflicts(userId: string): Promise<JournalConflictItem[]> {
+  let rows: JournalConflictItem[];
+  if (!hasIndexedDb()) {
+    rows = Array.from(memoryConflicts.values()).filter((r) => r.userId === userId);
+  } else {
+    rows = await runTx<JournalConflictItem[]>(STORE_CONFLICTS, 'readonly', (store) =>
+      store.index('userId').getAll(IDBKeyRange.only(userId)),
+    );
+  }
+  return rows.sort((a, b) => Date.parse(b.detectedAt) - Date.parse(a.detectedAt));
+}
+
+export async function removeJournalConflict(id: string): Promise<void> {
+  if (!hasIndexedDb()) {
+    memoryConflicts.delete(id);
+    notifyOutboxChanged();
+    return;
+  }
+  await runTx(STORE_CONFLICTS, 'readwrite', (store) => store.delete(id));
+  notifyOutboxChanged();
+}
+
 export async function clearUserOfflineData(userId: string): Promise<void> {
-  const [punches, journals] = await Promise.all([
+  const [punches, journals, conflicts] = await Promise.all([
     listPendingPunches(userId),
     listPendingJournals(userId),
+    listJournalConflicts(userId),
   ]);
   await removePendingPunches(punches.map((p) => p.clientEventId));
   for (const j of journals) {
     await removePendingJournal(j.id);
+  }
+  for (const c of conflicts) {
+    await removeJournalConflict(c.id);
   }
 
   // Clear localStorage journal drafts on sign-out (Q3 multi-account zero-leak guard)

@@ -31,6 +31,7 @@ import {
   useToggleArchivePlacement,
   useUpdateProfile,
 } from '@/features/placements/api';
+import { PersonalDataCenterCard } from './PersonalDataCenterCard';
 
 const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; icon: typeof Sun }> = [
   { value: 'light', label: 'Light', icon: Sun },
@@ -96,7 +97,7 @@ export function ProfilePage() {
     .join('');
 
   return (
-    <div className="space-y-6">
+    <div className="app-stagger space-y-6">
       {/* Profile Identity Header Card */}
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:gap-4 sm:p-5">
@@ -385,6 +386,9 @@ export function ProfilePage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* M11 Personal Data Center (Export, Leave Organization, Permanent Account Deletion) */}
+      <PersonalDataCenterCard />
     </div>
   );
 }

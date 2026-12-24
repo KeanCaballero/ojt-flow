@@ -54,10 +54,16 @@ const detachMemberBodySchema = z.object({
   target_user_id: z.string().uuid(),
 });
 
+const leaveOrgBodySchema = z.object({
+  action: z.literal('leave_organization'),
+  organization_id: z.string().uuid(),
+});
+
 const bodySchema = z.discriminatedUnion('action', [
   createOrgBodySchema,
   createInviteBodySchema,
   detachMemberBodySchema,
+  leaveOrgBodySchema,
 ]);
 
 Deno.serve(async (req: Request) => {
@@ -149,8 +155,62 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ organization: org }, 201);
   }
 
-  // Verify caller is active org_admin for create_invite & detach_member
   const orgId = parsed.data.organization_id;
+
+  // Self-service Leave Organization (allowed for any active member; sole org_admin guarded)
+  if (parsed.data.action === 'leave_organization') {
+    const { data: selfMem } = await admin
+      .from('organization_members')
+      .select('id, role, status')
+      .eq('organization_id', orgId)
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .maybeSingle();
+
+    if (!selfMem) {
+      return jsonResponse({ error: 'You are not an active member of this organization.' }, 404);
+    }
+
+    if (selfMem.role === 'org_admin') {
+      const { count } = await admin
+        .from('organization_members')
+        .select('id', { count: 'exact', head: true })
+        .eq('organization_id', orgId)
+        .eq('role', 'org_admin')
+        .eq('status', 'active');
+      if ((count ?? 0) <= 1) {
+        return jsonResponse(
+          { error: 'Assign another Organization Admin before leaving this organization.' },
+          400,
+        );
+      }
+    }
+
+    await admin
+      .from('organization_members')
+      .update({ status: 'inactive' })
+      .eq('organization_id', orgId)
+      .eq('user_id', user.id);
+
+    const { data: detachedCount } = await admin.rpc('service_detach_member_placements', {
+      p_org_id: orgId,
+      p_user_id: user.id,
+    });
+
+    await admin.from('audit_logs').insert({
+      actor_user_id: user.id,
+      actor_label: selfMem.role,
+      organization_id: orgId,
+      entity_type: 'organization_member',
+      entity_id: user.id,
+      action: 'organization_member_left',
+      after_state: { detached_placements: detachedCount ?? 0 },
+    });
+
+    return jsonResponse({ left: true, detached_placements: detachedCount ?? 0 });
+  }
+
+  // Verify caller is active org_admin for create_invite & detach_member
   const { data: callerMem } = await admin
     .from('organization_members')
     .select('id, role, status')

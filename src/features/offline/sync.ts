@@ -4,11 +4,14 @@ import { useAuth } from '@/app/auth-context';
 import { getSupabaseClient } from '@/lib/supabase';
 import {
   isLikelyNetworkError,
+  listJournalConflicts,
   listPendingJournals,
   listPendingPunches,
   OUTBOX_CHANGED_EVENT,
   removePendingJournal,
   removePendingPunches,
+  saveJournalConflict,
+  type JournalConflictItem,
 } from './outbox';
 
 interface SyncBatchResultItem {
@@ -25,6 +28,7 @@ interface SyncBatchResponse {
 export interface SyncRunSummary {
   syncedPunches: number;
   syncedJournals: number;
+  conflictsDetected: number;
   error: string | null;
 }
 
@@ -32,6 +36,7 @@ export async function syncOfflineOutbox(userId: string): Promise<SyncRunSummary>
   const supabase = getSupabaseClient();
   let syncedPunches = 0;
   let syncedJournals = 0;
+  let conflictsDetected = 0;
   let firstError: string | null = null;
 
   // 1. Replay pending attendance punches via sync-offline-events
@@ -102,9 +107,50 @@ export async function syncOfflineOutbox(userId: string): Promise<SyncRunSummary>
 
         if (error) {
           if (error.message.includes('version_conflict')) {
-            firstError =
-              firstError ??
-              `Journal entry for ${item.entryDate} was updated on another device. Open Journal to review.`;
+            const { data: serverRow } = await supabase
+              .from('daily_accomplishments')
+              .select('*')
+              .eq('id', item.existingId)
+              .maybeSingle();
+
+            if (serverRow) {
+              await saveJournalConflict({
+                id: item.id,
+                userId,
+                placementId: item.placementId,
+                entryId: serverRow.id,
+                entryDate: item.entryDate,
+                serverVersion: serverRow.version,
+                serverUpdatedAt: serverRow.updated_at,
+                localSnapshot: {
+                  tasksPerformed: item.payload.tasksPerformed,
+                  projectsHandled: item.payload.projectsHandled,
+                  skillsLearned: item.payload.skillsLearned,
+                  technologiesUsed: item.payload.technologiesUsed,
+                  problemsEncountered: item.payload.problemsEncountered,
+                  solutionsTaken: item.payload.solutionsTaken,
+                  dailyReflections: item.payload.dailyReflections,
+                  visibility: item.payload.visibility,
+                },
+                serverSnapshot: {
+                  tasksPerformed: serverRow.tasks_performed,
+                  projectsHandled: serverRow.projects_handled ?? [],
+                  skillsLearned: serverRow.skills_learned ?? [],
+                  technologiesUsed: serverRow.technologies_used ?? [],
+                  problemsEncountered: serverRow.problems_encountered,
+                  solutionsTaken: serverRow.solutions_taken,
+                  dailyReflections: serverRow.daily_reflections,
+                  visibility:
+                    serverRow.visibility === 'shareable' ? 'shareable' : 'private',
+                },
+                detectedAt: new Date().toISOString(),
+              });
+              conflictsDetected += 1;
+            } else {
+              firstError =
+                firstError ??
+                `Journal entry for ${item.entryDate} was updated on another device.`;
+            }
             await removePendingJournal(item.id);
           } else if (!isLikelyNetworkError(error)) {
             firstError = firstError ?? error.message;
@@ -146,7 +192,7 @@ export async function syncOfflineOutbox(userId: string): Promise<SyncRunSummary>
     }
   }
 
-  return { syncedPunches, syncedJournals, error: firstError };
+  return { syncedPunches, syncedJournals, conflictsDetected, error: firstError };
 }
 
 export function useOfflineSync() {
@@ -157,6 +203,7 @@ export function useOfflineSync() {
   );
   const [pendingPunchCount, setPendingPunchCount] = useState(0);
   const [pendingJournalCount, setPendingJournalCount] = useState(0);
+  const [conflicts, setConflicts] = useState<JournalConflictItem[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncError, setLastSyncError] = useState<string | null>(null);
   const syncingRef = useRef(false);
@@ -165,14 +212,17 @@ export function useOfflineSync() {
     if (!user) {
       setPendingPunchCount(0);
       setPendingJournalCount(0);
+      setConflicts([]);
       return;
     }
-    const [punches, journals] = await Promise.all([
+    const [punches, journals, conflictItems] = await Promise.all([
       listPendingPunches(user.id),
       listPendingJournals(user.id),
+      listJournalConflicts(user.id),
     ]);
     setPendingPunchCount(punches.length);
     setPendingJournalCount(journals.length);
+    setConflicts(conflictItems);
   }, [user]);
 
   const syncNow = useCallback(async () => {
@@ -247,6 +297,8 @@ export function useOfflineSync() {
     pendingPunchCount,
     pendingJournalCount,
     totalPending: pendingPunchCount + pendingJournalCount,
+    conflicts,
+    conflictCount: conflicts.length,
     isSyncing,
     lastSyncError,
     syncNow,
