@@ -20,6 +20,7 @@ import { useAuth } from '@/app/auth-context';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { useTheme } from '@/components/ui/ThemeProvider';
+import { PwaInstallPrompt } from '@/features/pwa/PwaInstallPrompt';
 import { cn } from '@/lib/cn';
 import { useReveal } from '@/lib/useReveal';
 
@@ -753,6 +754,8 @@ export function LandingPage() {
           </nav>
         </div>
       </footer>
+
+      <PwaInstallPrompt placement="landing" />
     </div>
   );
 }

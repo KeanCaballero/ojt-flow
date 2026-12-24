@@ -1,23 +1,26 @@
 import {
-  BookOpen,
   Building2,
   Check,
   ChevronDown,
-  Clock,
-  FileSpreadsheet,
-  Home,
   Lock,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
   Sun,
-  User,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
+import {
+  AttendanceNavIcon,
+  HomeNavIcon,
+  JournalNavIcon,
+  OrgNavIcon,
+  ProfileNavIcon,
+  ReportsNavIcon,
+} from '@/components/ui/NavIcons';
 import {
   Sheet,
   SheetContent,
@@ -30,14 +33,15 @@ import { NotificationsBell } from '@/features/notifications/NotificationsBell';
 import { OfflineStatusBar } from '@/features/offline/OfflineStatusBar';
 import { usePlacements, useSetPrimaryPlacement } from '@/features/placements/api';
 import type { PlacementWithSchedule } from '@/features/placements/types';
+import { PwaInstallPrompt } from '@/features/pwa/PwaInstallPrompt';
 import { cn } from '@/lib/cn';
 
 const NAV_ITEMS = [
-  { to: '/app', label: 'Home', icon: Home, end: true },
-  { to: '/app/attendance', label: 'Attendance', icon: Clock, end: false },
-  { to: '/app/journal', label: 'Journal', icon: BookOpen, end: false },
-  { to: '/app/reports', label: 'Reports', icon: FileSpreadsheet, end: false },
-  { to: '/app/profile', label: 'Profile', icon: User, end: false },
+  { to: '/app', label: 'Home', icon: HomeNavIcon, end: true },
+  { to: '/app/attendance', label: 'Attendance', icon: AttendanceNavIcon, end: false },
+  { to: '/app/journal', label: 'Journal', icon: JournalNavIcon, end: false },
+  { to: '/app/reports', label: 'Reports', icon: ReportsNavIcon, end: false },
+  { to: '/app/profile', label: 'Profile', icon: ProfileNavIcon, end: false },
 ] as const;
 
 function PlacementSwitcher({
@@ -208,8 +212,12 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 )
               }
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {!sidebarCollapsed && <span>{label}</span>}
+              {({ isActive }) => (
+                <>
+                  <Icon active={isActive} className="h-[18px] w-[18px] shrink-0" />
+                  {!sidebarCollapsed && <span>{label}</span>}
+                </>
+              )}
             </NavLink>
           ))}
 
@@ -232,8 +240,12 @@ export function AppShell({ children }: { children?: ReactNode }) {
               )
             }
           >
-            <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {!sidebarCollapsed && <span>Organization</span>}
+            {({ isActive }) => (
+              <>
+                <OrgNavIcon active={isActive} className="h-[18px] w-[18px] shrink-0" />
+                {!sidebarCollapsed && <span>Organization</span>}
+              </>
+            )}
           </NavLink>
         </nav>
 
@@ -335,7 +347,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                       isActive ? 'scale-100 bg-[var(--status-self-bg)]' : 'scale-95',
                     )}
                   >
-                    <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
+                    <Icon active={isActive} className="h-[20px] w-[20px]" />
                   </span>
                   <span>{label}</span>
                 </>
@@ -344,6 +356,9 @@ export function AppShell({ children }: { children?: ReactNode }) {
           ))}
         </div>
       </nav>
+
+      {/* Mobile & Desktop PWA Add-to-Home-Screen Banner */}
+      <PwaInstallPrompt placement="app" />
     </div>
   );
 }
