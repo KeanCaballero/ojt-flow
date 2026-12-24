@@ -38,14 +38,14 @@ const AttendancePage = lazy(() =>
 const JournalPage = lazy(() =>
   import('@/features/journal/JournalPage').then((m) => ({ default: m.JournalPage })),
 );
+const ReportsPage = lazy(() =>
+  import('@/features/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+);
 const PlacementFormPage = lazy(() =>
   import('@/features/placements/PlacementFormPage').then((m) => ({ default: m.PlacementFormPage })),
 );
 const ProfilePage = lazy(() =>
   import('@/features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
-);
-const MilestoneTabPage = lazy(() =>
-  import('@/features/placeholders/MilestoneTabPage').then((m) => ({ default: m.MilestoneTabPage })),
 );
 
 function RouteSkeleton() {
@@ -113,7 +113,7 @@ export function AppRouter() {
             <Route index element={<DashboardPage />} />
             <Route path="attendance" element={<AttendancePage />} />
             <Route path="journal" element={<JournalPage />} />
-            <Route path="reports" element={<MilestoneTabPage kind="reports" />} />
+            <Route path="reports" element={<ReportsPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="settings" element={<ProfilePage />} />
             <Route path="placements/new" element={<PlacementFormPage />} />
