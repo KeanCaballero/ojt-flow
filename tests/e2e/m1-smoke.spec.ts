@@ -14,7 +14,7 @@ test.describe('M1 Foundation Mobile & Desktop Smoke Suite', () => {
 
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: /your internship\. your hours\. your progress\./i }),
+      page.getByRole('heading', { name: /every internship hour, recorded and provable\./i }),
     ).toBeVisible();
 
     const hasOverflow = await page.evaluate(
