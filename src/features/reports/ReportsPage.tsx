@@ -19,6 +19,7 @@ import { usePlacements, useProfile } from '@/features/placements/api';
 import { SYSTEM_FALLBACK_TEMPLATES, useReportTemplates } from './api';
 import { exportReportToPdf } from './pdf-export';
 import { ReportPreviewSheet } from './ReportPreviewSheet';
+import { ShareLinksPanel } from './ShareLinksPanel';
 
 function getMonthStart(dateStr: string): string {
   return `${dateStr.slice(0, 7)}-01`;
@@ -364,6 +365,13 @@ export function ReportsPage() {
       ) : (
         <ReportPreviewSheet model={reportModel} />
       )}
+
+      {/* M9 Read-Only Verification Share Links */}
+      <ShareLinksPanel
+        placementId={activePlacement.id}
+        rangeStart={rangeStart}
+        rangeEnd={rangeEnd}
+      />
     </div>
   );
 }

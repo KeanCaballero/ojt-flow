@@ -6,6 +6,7 @@ import {
 import {
   ArrowRight,
   BookOpen,
+  Calculator,
   CalendarDays,
   CheckCircle2,
   Pencil,
@@ -19,6 +20,7 @@ import { Card, CardContent } from '@/components/ui/Card';
 import type { PlacementAttendanceBundle } from '@/features/attendance/api';
 import { ShiftCard } from '@/features/attendance/ShiftCard';
 import type { HolidayRow, PlacementWithSchedule } from '@/features/placements/types';
+import { CompletionSimulatorModal } from './CompletionSimulatorModal';
 
 function formatLiveClock(timezone: string): { time: string; date: string } {
   const now = new Date();
@@ -58,6 +60,7 @@ export function DashboardView({
 }: DashboardViewProps) {
   const timezone = activePlacement?.timezone ?? DEFAULT_TIMEZONE;
   const [clock, setClock] = useState(() => formatLiveClock(timezone));
+  const [simOpen, setSimOpen] = useState(false);
 
   useEffect(() => {
     setClock(formatLiveClock(timezone));
@@ -169,7 +172,19 @@ export function DashboardView({
         <Card className="lg:col-span-5">
           <CardContent className="flex h-full flex-col justify-between space-y-4 p-5">
             <div className="space-y-1">
-              <p className="text-xs font-medium text-[var(--text-secondary)]">OJT Hours Progress</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-[var(--text-secondary)]">OJT Hours Progress</p>
+                {attendanceBundle && (
+                  <button
+                    type="button"
+                    onClick={() => setSimOpen(true)}
+                    className="pressable inline-flex items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-primary)] hover:bg-[var(--status-self-bg)]"
+                  >
+                    <Calculator className="h-3 w-3" aria-hidden="true" />
+                    What-If ETA
+                  </button>
+                )}
+              </div>
               <p className="tabular-nums text-2xl font-semibold tracking-tight">
                 {renderedHours.toFixed(1)} / {requiredHours} hrs
               </p>
@@ -271,6 +286,21 @@ export function DashboardView({
           )}
         </CardContent>
       </Card>
+      {attendanceBundle && (
+        <CompletionSimulatorModal
+          open={simOpen}
+          onOpenChange={setSimOpen}
+          baseInput={{
+            requiredHours,
+            progressCreditedMinutes: renderedMinutes,
+            schedules: attendanceBundle.schedules,
+            holidays: attendanceBundle.holidays,
+            fromDate: attendanceBundle.todayLocalDate,
+            completedWorkdays: attendanceBundle.summary.completedWorkdays,
+          }}
+          baselineDate={attendanceBundle.forecast.estimatedCompletionDate}
+        />
+      )}
     </div>
   );
 }

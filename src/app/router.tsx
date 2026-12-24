@@ -47,6 +47,9 @@ const OrgHubPage = lazy(() =>
 const JoinOrgPage = lazy(() =>
   import('@/features/org/JoinOrgPage').then((m) => ({ default: m.JoinOrgPage })),
 );
+const PublicVerifyPage = lazy(() =>
+  import('@/features/reports/PublicVerifyPage').then((m) => ({ default: m.PublicVerifyPage })),
+);
 const PlacementFormPage = lazy(() =>
   import('@/features/placements/PlacementFormPage').then((m) => ({ default: m.PlacementFormPage })),
 );
@@ -98,6 +101,7 @@ export function AppRouter() {
           <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/verify/:token" element={<PublicVerifyPage />} />
 
           <Route
             path="/onboarding"
