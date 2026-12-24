@@ -161,7 +161,8 @@ export function OrgHubPage() {
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Organization Hub</h1>
           <p className="text-xs text-[var(--text-secondary)]">
-            Optional host-company workspace for invites, supervisor oversight, and QR kiosks.
+            100% optional — most interns only need Personal Mode. Use this only if your host company
+            gave you an invite link or uses a QR Kiosk.
           </p>
         </div>
         <Button type="button" size="sm" onClick={() => setShowCreateForm((v) => !v)}>

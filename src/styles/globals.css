@@ -221,6 +221,25 @@
   transition: stroke-dashoffset 480ms var(--ease-out);
 }
 
+/* Gentle GPU-only studio float for layered Atelier hero phone */
+@keyframes float-gentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float-gentle {
+  animation: float-gentle 5.5s ease-in-out infinite;
+}
+
+.animate-float-gentle:hover,
+.animate-float-gentle:focus-within {
+  animation-play-state: paused;
+}
+
 /* Crisp workspace route entrance (<200ms) */
 @keyframes page-enter {
   from {
@@ -272,6 +291,7 @@
   .animate-panel-in,
   .animate-page-in,
   .animate-live-dot,
+  .animate-float-gentle,
   .skeleton-shimmer {
     animation: none;
   }

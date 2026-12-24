@@ -199,7 +199,7 @@ export function DashboardView({
 
       {/* Bento Grid: Above-the-fold Live Shift Card + Apple Health-inspired Progress Ring */}
       <div className="grid gap-3.5 sm:gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div data-tour="shift-card" className="lg:col-span-7">
           <ShiftCard
             placement={activePlacement}
             shiftState={attendanceBundle?.summary.currentShiftState ?? null}
@@ -209,7 +209,7 @@ export function DashboardView({
         </div>
 
         {/* OJT Hours Progress Card */}
-        <Card className="lg:col-span-5">
+        <Card data-tour="progress-card" className="lg:col-span-5">
           <CardContent className="flex h-full flex-col justify-between gap-4 p-4 sm:gap-5 sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-1.5">

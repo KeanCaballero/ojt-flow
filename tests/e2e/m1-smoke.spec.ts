@@ -14,7 +14,7 @@ test.describe('M1 Foundation Mobile & Desktop Smoke Suite', () => {
 
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: /your internship\. your hours\. your progress\./i }),
+      page.getByRole('heading', { name: /every internship hour, documented cleanly\./i }),
     ).toBeVisible();
 
     const hasOverflow = await page.evaluate(
@@ -36,7 +36,7 @@ test.describe('M1 Foundation Mobile & Desktop Smoke Suite', () => {
     await expect(page.getByText(/refactored dtr export query/i)).toBeVisible();
 
     await page.getByRole('tab', { name: /philippine dtr/i }).click();
-    await expect(page.getByText(/daily time record/i).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: /daily time record · dec 16–31/i })).toBeVisible();
 
     expect(errors).toEqual([]);
   });

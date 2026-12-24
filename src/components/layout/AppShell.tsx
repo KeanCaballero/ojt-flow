@@ -2,6 +2,7 @@ import {
   Building2,
   Check,
   ChevronDown,
+  HelpCircle,
   Lock,
   Moon,
   PanelLeftClose,
@@ -34,6 +35,8 @@ import { OfflineStatusBar } from '@/features/offline/OfflineStatusBar';
 import { usePlacements, useSetPrimaryPlacement } from '@/features/placements/api';
 import type { PlacementWithSchedule } from '@/features/placements/types';
 import { PwaInstallPrompt } from '@/features/pwa/PwaInstallPrompt';
+import { AppTour } from '@/features/tour/AppTour';
+import { triggerAppTourReplay } from '@/features/tour/tourEvents';
 import { cn } from '@/lib/cn';
 
 const NAV_ITEMS = [
@@ -61,6 +64,7 @@ function PlacementSwitcher({
       <SheetTrigger asChild>
         <button
           type="button"
+          data-tour="placement-switcher"
           className="pressable hover-surface inline-flex min-h-11 max-w-[230px] items-center gap-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-left text-xs shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:max-w-[290px]"
         >
           <span
@@ -190,7 +194,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           </Button>
         </div>
 
-        <nav aria-label="Main navigation" className="flex-1 space-y-1 p-3">
+        <nav aria-label="Main navigation" data-tour="main-nav" className="flex-1 space-y-1 p-3">
           {!sidebarCollapsed && (
             <p className="px-3 pb-1 pt-1 text-[11px] font-medium text-[var(--text-muted)]">
               Workspace
@@ -281,7 +285,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               />
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <Link
                 to="/app/org"
                 className="pressable hidden items-center gap-1.5 rounded-full bg-[var(--status-self-bg)] px-3 py-1 text-xs font-medium text-[var(--status-self-fg)] transition-opacity hover:opacity-90 sm:inline-flex"
@@ -293,6 +297,17 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 )}
                 {activePlacement?.organization_id ? 'Org Mode' : 'Personal Mode'}
               </Link>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                data-tour="tour-help"
+                title="Replay quick app tour"
+                aria-label="Open quick app guide"
+                onClick={triggerAppTourReplay}
+              >
+                <HelpCircle className="h-4 w-4" aria-hidden="true" />
+              </Button>
               <NotificationsBell />
               <Button
                 variant="ghost"
@@ -324,6 +339,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       {/* Mobile Fixed 5-Tab Bottom Nav (Frosted iOS/Android App Bar) */}
       <nav
         aria-label="Mobile navigation"
+        data-tour="main-nav"
         className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 shadow-[0_-6px_22px_-8px_rgba(0,0,0,0.08)] backdrop-blur-md md:hidden"
       >
         <div className="grid grid-cols-5 px-1.5 py-1.5">
@@ -359,6 +375,9 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
       {/* Mobile & Desktop PWA Add-to-Home-Screen Banner */}
       <PwaInstallPrompt placement="app" />
+
+      {/* Interactive 5-Step First-Open Spotlight Tour */}
+      <AppTour />
     </div>
   );
 }

@@ -297,7 +297,7 @@ export function AttendancePage() {
                     onClick={() => setSelectedDate(todaySummary.businessDate)}
                   >
                     <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />
-                    Audit / Adjust
+                    Fix Punch / Make-Up
                   </Button>
                 )}
               </div>
@@ -510,7 +510,12 @@ export function AttendancePage() {
           <Card>
             <CardContent className="space-y-3 p-3.5 sm:space-y-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold tracking-tight">{monthBounds.label}</h2>
+                <div>
+                  <h2 className="text-base font-semibold tracking-tight">{monthBounds.label}</h2>
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    Tap any date to view punches, void a wrong tap, or add make-up hours.
+                  </p>
+                </div>
                 <div className="flex items-center gap-1.5">
                   <Button
                     type="button"
