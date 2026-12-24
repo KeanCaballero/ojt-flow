@@ -83,24 +83,42 @@ export function ProfilePage() {
     navigate('/auth/login', { replace: true });
   };
 
+  const initials = (fullName || user?.email || 'I')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">Profile &amp; Settings</h1>
-          <p className="text-xs text-[var(--text-secondary)]">
-            {user?.email ?? 'Signed-in intern'} • Personal Mode
-          </p>
-        </div>
-        <Button
-          variant="secondary"
-          disabled={signingOut}
-          onClick={() => void handleSignOut()}
-        >
-          <LogOut className="h-4 w-4" aria-hidden="true" />
-          Sign Out
-        </Button>
-      </div>
+      {/* Profile Identity Header Card */}
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--status-self-bg)] text-base font-semibold text-[var(--status-self-fg)]">
+              {initials || 'I'}
+            </div>
+            <div className="min-w-0">
+              <h1 className="truncate text-[20px] font-semibold tracking-tight text-[var(--text-primary)]">
+                {fullName.trim() || 'Profile & Settings'}
+              </h1>
+              <p className="truncate text-xs text-[var(--text-secondary)]">
+                {user?.email ?? 'Signed-in intern'}
+                {schoolName.trim() ? ` • ${schoolName.trim()}` : ' • Personal Mode'}
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            disabled={signingOut}
+            onClick={() => void handleSignOut()}
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Sign Out
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Personal Identity */}
       <Card>
@@ -279,21 +297,37 @@ export function ProfilePage() {
 
       {/* Appearance */}
       <Card>
-        <CardContent className="space-y-3 p-5">
-          <h2 className="text-base font-semibold">Appearance</h2>
-          <div className="inline-flex flex-wrap gap-2">
-            {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
-              <Button
-                key={value}
-                variant={theme === value ? 'primary' : 'secondary'}
-                size="sm"
-                onClick={() => setTheme(value)}
-                className="min-h-11 px-4"
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                {label}
-              </Button>
-            ))}
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <h2 className="text-base font-semibold">Appearance</h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Choose how OJT Flow looks on this device.
+            </p>
+          </div>
+          <div
+            role="group"
+            aria-label="Theme preference"
+            className="inline-flex rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1"
+          >
+            {THEME_OPTIONS.map(({ value, label, icon: Icon }) => {
+              const active = theme === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTheme(value)}
+                  className={`pressable inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-3.5 text-xs font-medium transition-colors ${
+                    active
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </CardContent>
       </Card>

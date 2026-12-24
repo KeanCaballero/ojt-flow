@@ -203,6 +203,48 @@
   transition: stroke-dashoffset 480ms var(--ease-out);
 }
 
+/* Crisp workspace route entrance (<200ms) */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-in {
+  animation: page-enter 200ms var(--ease-out) both;
+}
+
+/* Calm loading skeleton shimmer */
+@keyframes shimmer-pulse {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.skeleton-shimmer {
+  animation: shimmer-pulse 1.5s ease-in-out infinite;
+}
+
+/* Fine-pointer gated card elevation */
+.card-interactive {
+  transition: transform 180ms var(--ease-out), border-color 160ms ease, box-shadow 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-interactive:hover {
+    border-color: color-mix(in srgb, var(--accent-primary) 28%, var(--border-hairline));
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-in,
   .animate-hero-delay-1,
@@ -210,14 +252,17 @@
   .animate-hero-delay-3,
   .animate-hero-delay-4,
   .animate-panel-in,
-  .animate-live-dot {
+  .animate-page-in,
+  .animate-live-dot,
+  .skeleton-shimmer {
     animation: none;
   }
   .reveal-hidden {
     opacity: 1;
     transform: none;
   }
-  .bento-card:hover {
+  .bento-card:hover,
+  .card-interactive:hover {
     transform: none;
   }
 }

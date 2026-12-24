@@ -23,9 +23,9 @@ export const SheetContent = forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed z-50 border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none',
+        'fixed z-50 border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-floating)] focus:outline-none',
         side === 'bottom' &&
-          'animate-sheet-bottom-in safe-bottom inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[18px] border-t p-5',
+          'animate-sheet-bottom-in safe-bottom inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[20px] border-t p-5',
         side === 'right' &&
           'animate-sheet-right-in inset-y-0 right-0 w-full max-w-[480px] overflow-y-auto border-l p-6',
         className,

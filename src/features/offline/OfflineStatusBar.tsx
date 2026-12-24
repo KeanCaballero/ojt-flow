@@ -9,11 +9,17 @@ export function OfflineStatusBar() {
     return null;
   }
 
+  const barTone = !isOnline
+    ? 'bg-[var(--status-pending-bg)]/55 border-[var(--status-pending-fg)]/20'
+    : lastSyncError
+      ? 'bg-[var(--status-flagged-bg)]/60 border-[var(--status-flagged-fg)]/20'
+      : 'bg-[var(--status-self-bg)]/45 border-[var(--accent-primary)]/20';
+
   return (
     <div
       role="status"
       aria-live="polite"
-      className="no-print border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-xs sm:px-6"
+      className={`no-print animate-panel-in border-b px-4 py-2 text-xs sm:px-6 ${barTone}`}
     >
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
         {!isOnline ? (

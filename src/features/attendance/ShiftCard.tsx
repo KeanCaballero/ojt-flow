@@ -160,7 +160,12 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${statusMeta.badgeClass}`}
               >
-                <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} aria-hidden="true" />
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass} ${
+                    status === 'working' ? 'animate-live-dot' : ''
+                  }`}
+                  aria-hidden="true"
+                />
                 {statusMeta.label}
               </span>
               <span className="rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 text-xs font-medium text-[var(--status-self-fg)]">
@@ -170,9 +175,17 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
           </div>
 
           {/* Clock + Live Elapsed Counter */}
-          <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-4">
+          <div
+            className={`rounded-[12px] border px-4 py-4 transition-colors duration-200 ${
+              status === 'working'
+                ? 'border-[var(--status-approved-fg)]/25 bg-[var(--bg-canvas)]'
+                : status === 'on_break'
+                  ? 'border-[var(--status-pending-fg)]/30 bg-[var(--bg-canvas)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]'
+            }`}
+          >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="text-xs font-medium text-[var(--text-secondary)]">
                 {status === 'idle'
                   ? `Local time (${timezone})`
                   : status === 'on_break'
@@ -180,13 +193,13 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
                     : 'Shift elapsed'}
               </p>
               {status !== 'idle' && shiftState?.activeTimeInIso && (
-                <p className="tabular-nums text-xs text-[var(--text-secondary)]">
+                <p className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
                   In: {formatLocalTimeShort(shiftState.activeTimeInIso, timezone)}
                 </p>
               )}
             </div>
 
-            <p className="tabular-nums mt-1 text-[32px] font-semibold leading-9 tracking-tight">
+            <p className="tabular-nums mt-1.5 text-[36px] font-semibold leading-none tracking-tight sm:text-[42px]">
               {status === 'idle'
                 ? clockText
                 : status === 'on_break'
@@ -194,11 +207,11 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
                   : formatElapsedHms(shiftState?.activeTimeInIso ?? null, nowMs)}
             </p>
 
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)]/70 pt-2.5 text-xs text-[var(--text-secondary)]">
               <span>{scheduleSummary}</span>
               {todaySummary && todaySummary.creditableMinutes > 0 && (
-                <span className="tabular-nums font-medium text-[var(--text-primary)]">
-                  Today credited: {formatMinutesShort(todaySummary.creditableMinutes)}
+                <span className="tabular-nums rounded-full bg-[var(--status-self-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--status-self-fg)]">
+                  Today: {formatMinutesShort(todaySummary.creditableMinutes)}
                 </span>
               )}
             </div>

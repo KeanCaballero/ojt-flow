@@ -259,16 +259,50 @@ export function OrgHubPage() {
 
       {/* Active Organization Workspace */}
       {isLoading ? (
-        <div className="h-48 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
+        <div className="skeleton-shimmer h-48 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
       ) : !activeOrg ? (
         <Card>
-          <CardContent className="space-y-2 p-6 text-center">
-            <Building2 className="mx-auto h-6 w-6 text-[var(--text-muted)]" aria-hidden="true" />
-            <p className="text-sm font-semibold">You are currently in Personal Mode only</p>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Create an organization above if you manage interns, or paste an invite link from your
-              host company.
-            </p>
+          <CardContent className="space-y-5 p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[var(--status-self-bg)] text-[var(--status-self-fg)]">
+                  <Building2 className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-base font-semibold text-[var(--text-primary)]">
+                    You are currently in Personal Mode
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    Personal Mode works forever without a company account. Connect an organization
+                    only when your host company uses OJT Flow for verification or QR kiosks.
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--status-self-fg)]">
+                Private by default
+              </span>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
+                  For Interns Joining a Host Company
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Paste your supervisor&apos;s invite link above to link an existing placement.
+                  Pre-org self-logged hours stay intact and private journal entries remain hidden.
+                </p>
+              </div>
+              <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
+                  For Supervisors &amp; OJT Coordinators
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Create a host organization workspace to invite interns, review correction
+                  requests, and run a rotating HMAC QR check-in kiosk.
+                </p>
+              </div>
+            </div>
           </CardContent>
         </Card>
       ) : (
@@ -331,11 +365,15 @@ export function OrgHubPage() {
           )}
 
           {orgTab === 'queue' && canSupervise ? (
-            <SupervisorQueuePanel organizationId={activeOrg.id} peers={peers} />
+            <div key="org-queue" className="animate-panel-in">
+              <SupervisorQueuePanel organizationId={activeOrg.id} peers={peers} />
+            </div>
           ) : orgTab === 'kiosk' && canSupervise ? (
-            <QrKioskPanel organizationId={activeOrg.id} />
+            <div key="org-kiosk" className="animate-panel-in">
+              <QrKioskPanel organizationId={activeOrg.id} />
+            </div>
           ) : (
-          <>
+          <div key="org-overview" className="animate-panel-in space-y-4">
           {/* Admin Invite Panel */}
           {isAdmin && (
             <Card>
@@ -514,7 +552,7 @@ export function OrgHubPage() {
               </ul>
             </CardContent>
           </Card>
-          </>
+          </div>
           )}
         </div>
       )}

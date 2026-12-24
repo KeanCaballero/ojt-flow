@@ -111,15 +111,29 @@ export function NotificationsBell() {
           )}
         </div>
 
-        <div className="mt-4 space-y-2">
+        <div className="mt-5 space-y-2">
           {items.length === 0 ? (
-            <p className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-8 text-center text-xs text-[var(--text-secondary)]">
-              You&apos;re all caught up! No notifications yet.
-            </p>
+            <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-10 text-center">
+              <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+                <Bell className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <p className="mt-3 text-sm font-medium text-[var(--text-primary)]">
+                You&apos;re all caught up
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Supervisor approvals, correction responses, and reminders appear here.
+              </p>
+            </div>
           ) : (
             <ul className="space-y-2">
               {items.map((n) => {
                 const unread = n.read_at === null;
+                const createdLabel = new Intl.DateTimeFormat('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  hour: 'numeric',
+                  minute: '2-digit',
+                }).format(new Date(n.created_at));
                 return (
                   <li key={n.id}>
                     <button
@@ -131,19 +145,26 @@ export function NotificationsBell() {
                           navigate(n.action_url);
                         }
                       }}
-                      className={`pressable w-full rounded-[10px] border p-3 text-left text-xs transition-colors ${
+                      className={`pressable w-full rounded-[12px] border p-3.5 text-left text-xs transition-colors ${
                         unread
                           ? 'border-[var(--accent-primary)]/40 bg-[var(--status-self-bg)]/35'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]'
+                          : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover-surface'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-[var(--text-primary)]">{n.title}</span>
-                        {unread && (
-                          <span className="h-2 w-2 rounded-full bg-[var(--accent-primary)]" />
-                        )}
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span className="tabular-nums text-[10px] text-[var(--text-muted)]">
+                            {createdLabel}
+                          </span>
+                          {unread && (
+                            <span className="h-2 w-2 rounded-full bg-[var(--accent-primary)]" />
+                          )}
+                        </div>
                       </div>
-                      {n.body && <p className="mt-1 text-[var(--text-secondary)]">{n.body}</p>}
+                      {n.body && (
+                        <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">{n.body}</p>
+                      )}
                     </button>
                   </li>
                 );

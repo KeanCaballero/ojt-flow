@@ -47,6 +47,18 @@ interface DraftPayload {
   visibility: JournalVisibility;
 }
 
+function formatJournalDateFriendly(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return isoDate;
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
 function getDraftKey(placementId: string, entryDate: string): string {
   return `ojt-flow-journal-draft:${placementId}:${entryDate}`;
 }
@@ -276,8 +288,8 @@ export function JournalPage() {
   if (placementsLoading) {
     return (
       <div className="space-y-4">
-        <div className="h-10 w-56 rounded-[10px] bg-[var(--bg-subtle)]" />
-        <div className="h-64 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
+        <div className="skeleton-shimmer h-10 w-56 rounded-[10px] bg-[var(--bg-subtle)]" />
+        <div className="skeleton-shimmer h-64 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
       </div>
     );
   }
@@ -347,44 +359,49 @@ export function JournalPage() {
 
       {/* DAILY ENTRY EDITOR */}
       {activeTab === 'editor' && (
-        <Card>
-          <CardContent className="space-y-5 p-5">
+        <Card key="journal-editor" className="animate-panel-in">
+          <CardContent className="space-y-5 p-5 sm:p-6">
             {/* Date Picker + Privacy Toggle Row */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  aria-label="Previous day"
-                  onClick={() => setEntryDate((d) => addDaysToDateString(d, -1))}
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <input
-                  aria-label="Journal entry date"
-                  type="date"
-                  value={entryDate}
-                  onChange={(e) => setEntryDate(e.target.value)}
-                  className="tabular-nums h-9 rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--text-primary)]"
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  aria-label="Next day"
-                  onClick={() => setEntryDate((d) => addDaysToDateString(d, 1))}
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                {entryDate !== todayLocalDate && (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1">
                   <Button
                     type="button"
                     size="sm"
                     variant="secondary"
+                    aria-label="Previous day"
+                    onClick={() => setEntryDate((d) => addDaysToDateString(d, -1))}
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                  <input
+                    aria-label="Journal entry date"
+                    type="date"
+                    value={entryDate}
+                    onChange={(e) => setEntryDate(e.target.value)}
+                    className="tabular-nums h-9 rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-[border-color,box-shadow] focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    aria-label="Next day"
+                    onClick={() => setEntryDate((d) => addDaysToDateString(d, 1))}
+                  >
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+                <span className="hidden rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] sm:inline-flex">
+                  {formatJournalDateFriendly(entryDate)}
+                </span>
+                {entryDate !== todayLocalDate && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
                     onClick={() => setEntryDate(todayLocalDate)}
                   >
-                    Today
+                    Jump to Today
                   </Button>
                 )}
               </div>
@@ -446,7 +463,7 @@ export function JournalPage() {
                   value={tasksPerformed}
                   onChange={(e) => setTasksPerformed(e.target.value)}
                   placeholder="List what you built, assisted with, or learned today…"
-                  className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+                  className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none"
                 />
               </div>
 
@@ -492,7 +509,7 @@ export function JournalPage() {
                     value={problemsEncountered}
                     onChange={(e) => setProblemsEncountered(e.target.value)}
                     placeholder="Any blockers or bugs you ran into…"
-                    className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+                    className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -508,7 +525,7 @@ export function JournalPage() {
                     value={solutionsTaken}
                     onChange={(e) => setSolutionsTaken(e.target.value)}
                     placeholder="How you resolved or escalated them…"
-                    className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+                    className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none"
                   />
                 </div>
               </div>
@@ -527,7 +544,7 @@ export function JournalPage() {
                   value={dailyReflections}
                   onChange={(e) => setDailyReflections(e.target.value)}
                   placeholder="Key takeaways for your weekly accomplishment report…"
-                  className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+                  className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none"
                 />
               </div>
 
@@ -583,7 +600,7 @@ export function JournalPage() {
 
       {/* PREVIOUS ENTRIES LIST */}
       {activeTab === 'entries' && (
-        <Card>
+        <Card key="journal-entries" className="animate-panel-in">
           <CardContent className="space-y-4 p-5">
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative min-w-[200px] flex-1">
@@ -657,9 +674,9 @@ export function JournalPage() {
                         className="pressable hover-surface flex w-full flex-col gap-1.5 rounded-[10px] px-2 py-3 text-left"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="tabular-nums text-sm font-semibold">
-                              {entry.entry_date}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="tabular-nums text-sm font-semibold text-[var(--text-primary)]">
+                              {formatJournalDateFriendly(entry.entry_date)}
                             </span>
                             <span
                               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
@@ -682,7 +699,9 @@ export function JournalPage() {
                               </span>
                             )}
                           </div>
-                          <span className="text-[11px] text-[var(--text-muted)]">Edit →</span>
+                          <span className="text-[11px] font-medium text-[var(--accent-primary)]">
+                            Open entry
+                          </span>
                         </div>
 
                         <p className="line-clamp-2 text-xs text-[var(--text-secondary)]">

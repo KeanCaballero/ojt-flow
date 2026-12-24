@@ -8,7 +8,7 @@ import {
   workScheduleSchema,
   type BreakPolicy,
 } from '@shared/domain';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Loader2, Lock } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
@@ -213,9 +213,9 @@ export function OnboardingWizard({
 
   return (
     <div className="safe-top safe-bottom min-h-screen bg-[var(--bg-canvas)] px-4 py-6 text-[var(--text-primary)]">
-      <div className="mx-auto max-w-[560px] space-y-6">
+      <div className="mx-auto max-w-[580px] space-y-6">
         {/* Top bar */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <BrandMark className="h-8 w-8" />
             <div>
@@ -223,9 +223,15 @@ export function OnboardingWizard({
               <p className="tabular-nums text-xs text-[var(--text-secondary)]">Step {step} of 3</p>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={onSkip} className="min-h-11">
-            Skip for now
-          </Button>
+          <div className="flex items-center gap-2">
+            <span className="hidden items-center gap-1 rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--status-self-fg)] sm:inline-flex">
+              <Lock className="h-3 w-3" aria-hidden="true" />
+              Private by default
+            </span>
+            <Button variant="ghost" size="sm" onClick={onSkip} className="min-h-11">
+              Skip for now
+            </Button>
+          </div>
         </div>
 
         {/* Step progress bar */}
@@ -235,14 +241,14 @@ export function OnboardingWizard({
               key={idx}
               className={cn(
                 'h-1.5 rounded-full transition-colors duration-200',
-                idx <= step ? 'bg-[var(--accent-primary)]' : 'bg-[var(--bg-subtle)]',
+                idx <= step ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-hairline)]',
               )}
             />
           ))}
         </div>
 
         <Card>
-          <CardContent className="space-y-5 p-5 sm:p-6">
+          <CardContent className="space-y-5 p-5 sm:p-7">
             {(stepError || errorMessage) && (
               <div
                 role="alert"
@@ -253,7 +259,7 @@ export function OnboardingWizard({
             )}
 
             {step === 1 && (
-              <div className="space-y-4">
+              <div key="ob-step-1" className="animate-panel-in space-y-4">
                 <div>
                   <h1 className="text-xl font-semibold tracking-tight">Your profile</h1>
                   <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -356,7 +362,7 @@ export function OnboardingWizard({
             )}
 
             {step === 2 && (
-              <div className="space-y-4">
+              <div key="ob-step-2" className="animate-panel-in space-y-4">
                 <div>
                   <h1 className="text-xl font-semibold tracking-tight">Your OJT placement</h1>
                   <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -516,7 +522,7 @@ export function OnboardingWizard({
             )}
 
             {step === 3 && (
-              <div className="space-y-4">
+              <div key="ob-step-3" className="animate-panel-in space-y-4">
                 <div>
                   <h1 className="text-xl font-semibold tracking-tight">Work schedule &amp; breaks</h1>
                   <p className="mt-1 text-sm text-[var(--text-secondary)]">
