@@ -83,4 +83,28 @@ test.describe('M1 Foundation Mobile & Desktop Smoke Suite', () => {
     expect(manifest.display).toBe('standalone');
     expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
   });
+
+  test('toggles Dark Mode and persists across page reload', async ({ page }) => {
+    await page.goto('/');
+    const toggleBtn = page.getByRole('button', { name: /switch to dark theme/i });
+    await expect(toggleBtn).toBeVisible();
+    await toggleBtn.click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+  });
+
+  test('renders calm error state on /verify/invalid-token without uncaught page errors', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/verify/short');
+    await expect(
+      page.getByRole('heading', { name: /verification link unavailable/i }),
+    ).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
 });
