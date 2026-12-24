@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Production build
+dist/
+dist-ssr/
+
+# Local environment secrets (NEVER commit)
+.env
+.env.local
+.env.*.local
+
+# Testing & Playwright artifacts
+coverage/
+playwright-report/
+test-results/
+
+# Local Supabase & Superpowers scratch
+.supabase/
+.superpowers/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
