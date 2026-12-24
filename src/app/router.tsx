@@ -35,6 +35,9 @@ const DashboardPage = lazy(() =>
 const AttendancePage = lazy(() =>
   import('@/features/attendance/AttendancePage').then((m) => ({ default: m.AttendancePage })),
 );
+const JournalPage = lazy(() =>
+  import('@/features/journal/JournalPage').then((m) => ({ default: m.JournalPage })),
+);
 const PlacementFormPage = lazy(() =>
   import('@/features/placements/PlacementFormPage').then((m) => ({ default: m.PlacementFormPage })),
 );
@@ -109,7 +112,7 @@ export function AppRouter() {
           >
             <Route index element={<DashboardPage />} />
             <Route path="attendance" element={<AttendancePage />} />
-            <Route path="journal" element={<MilestoneTabPage kind="journal" />} />
+            <Route path="journal" element={<JournalPage />} />
             <Route path="reports" element={<MilestoneTabPage kind="reports" />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="settings" element={<ProfilePage />} />
