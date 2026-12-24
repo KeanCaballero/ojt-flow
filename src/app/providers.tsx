@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { ThemeProvider, useTheme } from '@/components/ui/ThemeProvider';
+import { SwUpdatePrompt } from '@/features/pwa/SwUpdatePrompt';
 import { AuthProvider } from './auth-context';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -43,6 +44,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <ThemeProvider>
           <AuthProvider>
             {children}
+            <SwUpdatePrompt />
             <ThemedToaster />
           </AuthProvider>
         </ThemeProvider>

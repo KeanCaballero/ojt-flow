@@ -52,12 +52,28 @@ describe('Client environment parsing & EnvErrorScreen (Review Focus #1)', () => 
     }
   });
 
-  it('rejects any accidental service_role key passed into VITE_SUPABASE_PUBLISHABLE_KEY', () => {
+  it('rejects any accidental server secret or privileged JWT passed into VITE_SUPABASE_PUBLISHABLE_KEY', () => {
     const leaked = parseClientEnv({
       VITE_SUPABASE_URL: 'https://demo.supabase.co',
       VITE_SUPABASE_PUBLISHABLE_KEY: 'service_role_secret_leak',
     });
     expect(leaked.ok).toBe(false);
+
+    const secretPrefix = parseClientEnv({
+      VITE_SUPABASE_URL: 'https://demo.supabase.co',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_abc123',
+    });
+    expect(secretPrefix.ok).toBe(false);
+
+    const jwtPayload = btoa(JSON.stringify({ role: 'service_role' }))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    const jwtLeaked = parseClientEnv({
+      VITE_SUPABASE_URL: 'https://demo.supabase.co',
+      VITE_SUPABASE_PUBLISHABLE_KEY: `eyJhbGciOiJIUzI1NiJ9.${jwtPayload}.sig`,
+    });
+    expect(jwtLeaked.ok).toBe(false);
   });
 
   it('renders calm setup guidance in EnvErrorScreen without stack traces', () => {

@@ -1,15 +1,42 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
-import { AppShellPlaceholder } from '@/features/auth/AppShellPlaceholder';
-import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
-import { LandingPage } from '@/features/auth/LandingPage';
-import { LoginPage } from '@/features/auth/LoginPage';
-import { RegisterPage } from '@/features/auth/RegisterPage';
-import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
-import { PrivacyPage } from '@/features/legal/PrivacyPage';
-import { TermsPage } from '@/features/legal/TermsPage';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
+import { LandingPage } from '@/features/auth/LandingPage';
 import { AuthGate } from './AuthGate';
+
+const LoginPage = lazy(() =>
+  import('@/features/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import('@/features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+);
+const ForgotPasswordPage = lazy(() =>
+  import('@/features/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('@/features/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
+);
+const AppShellPlaceholder = lazy(() =>
+  import('@/features/auth/AppShellPlaceholder').then((m) => ({ default: m.AppShellPlaceholder })),
+);
+const PrivacyPage = lazy(() =>
+  import('@/features/legal/PrivacyPage').then((m) => ({ default: m.PrivacyPage })),
+);
+const TermsPage = lazy(() =>
+  import('@/features/legal/TermsPage').then((m) => ({ default: m.TermsPage })),
+);
+
+function RouteSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] px-4"
+    >
+      <div className="h-32 w-full max-w-md rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
+    </div>
+  );
+}
 
 function NotFoundPage() {
   return (
@@ -35,24 +62,26 @@ function NotFoundPage() {
 export function AppRouter() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/auth/login" element={<LoginPage />} />
-        <Route path="/auth/register" element={<RegisterPage />} />
-        <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
-        <Route path="/privacy" element={<PrivacyPage />} />
-        <Route path="/terms" element={<TermsPage />} />
-        <Route
-          path="/app/*"
-          element={
-            <AuthGate>
-              <AppShellPlaceholder />
-            </AuthGate>
-          }
-        />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+      <Suspense fallback={<RouteSkeleton />}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/auth/login" element={<LoginPage />} />
+          <Route path="/auth/register" element={<RegisterPage />} />
+          <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route
+            path="/app/*"
+            element={
+              <AuthGate>
+                <AppShellPlaceholder />
+              </AuthGate>
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

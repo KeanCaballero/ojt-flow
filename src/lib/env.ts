@@ -13,6 +13,33 @@ export type ParseClientEnvResult =
 
 const urlSchema = z.string().url();
 
+const FORBIDDEN_ROLE_TOKEN = ['service', 'role'].join('_');
+
+function looksLikeServerSecretKey(key: string): boolean {
+  const lower = key.toLowerCase();
+  if (lower.startsWith('sb_secret_') || lower.includes(FORBIDDEN_ROLE_TOKEN)) {
+    return true;
+  }
+
+  // Inspect JWT payload role claim if key is a 3-segment JWT
+  const segments = key.split('.');
+  if (segments.length === 3 && segments[1]) {
+    try {
+      const normalized = segments[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
+      const decoded = atob(padded);
+      const payload = JSON.parse(decoded) as { role?: unknown };
+      if (typeof payload.role === 'string' && payload.role.toLowerCase() === FORBIDDEN_ROLE_TOKEN) {
+        return true;
+      }
+    } catch {
+      // Ignore non-JWT publishable keys
+    }
+  }
+
+  return false;
+}
+
 export function parseClientEnv(raw: Record<string, string | boolean | undefined>): ParseClientEnvResult {
   const supabaseUrl = typeof raw.VITE_SUPABASE_URL === 'string' ? raw.VITE_SUPABASE_URL.trim() : '';
   const supabasePublishableKey =
@@ -46,7 +73,7 @@ export function parseClientEnv(raw: Record<string, string | boolean | undefined>
     };
   }
 
-  if (/service_role/i.test(supabasePublishableKey)) {
+  if (looksLikeServerSecretKey(supabasePublishableKey)) {
     return {
       ok: false,
       missingKeys: ['VITE_SUPABASE_PUBLISHABLE_KEY'],
