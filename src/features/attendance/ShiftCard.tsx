@@ -8,7 +8,7 @@ import {
   type EventType,
   type ShiftState,
 } from '@shared/domain';
-import { AlertTriangle, Coffee, LogIn, LogOut, Play } from 'lucide-react';
+import { AlertTriangle, Coffee, LogIn, LogOut, Play, QrCode } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/Dialog';
 import type { PlacementWithSchedule } from '@/features/placements/types';
 import { useRecordPunchMutation } from './api';
+import { QrScannerModal } from './QrScannerModal';
 
 function formatLiveClock(timezone: string): string {
   return new Intl.DateTimeFormat('en-US', {
@@ -58,6 +59,7 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
     open: boolean;
     reason: 'on_break' | 'short_shift' | null;
   }>({ open: false, reason: null });
+  const [qrOpen, setQrOpen] = useState(false);
 
   const punchMutation = useRecordPunchMutation(placement.id, timezone);
 
@@ -263,6 +265,19 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
             </div>
           )}
 
+          {placement.organization_id && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setQrOpen(true)}
+              className="w-full"
+            >
+              <QrCode className="h-4 w-4" aria-hidden="true" />
+              Scan / Enter Kiosk QR Code
+            </Button>
+          )}
+
           {feedback && (
             <p
               role={feedback.kind === 'err' ? 'alert' : 'status'}
@@ -315,6 +330,9 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
           </div>
         </DialogContent>
       </Dialog>
+      {placement.organization_id && (
+        <QrScannerModal open={qrOpen} onOpenChange={setQrOpen} placementId={placement.id} />
+      )}
     </>
   );
 }

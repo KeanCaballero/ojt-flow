@@ -2,9 +2,11 @@ import { DEFAULT_TIMEZONE, slugifyOrgName, type OrgRole } from '@shared/domain';
 import {
   Building2,
   Check,
+  ClipboardCheck,
   Copy,
   Link as LinkIcon,
   Plus,
+  QrCode,
   Shield,
   UserMinus,
   UserPlus,
@@ -26,16 +28,20 @@ import {
   useOrgPlacementsAndAssignments,
   useRevokeInviteMutation,
 } from './api';
+import { QrKioskPanel } from './QrKioskPanel';
+import { SupervisorQueuePanel } from './SupervisorQueuePanel';
 
 export function OrgHubPage() {
   const navigate = useNavigate();
   const { data: myOrgs = [], isLoading } = useMyOrganizations();
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
+  const [orgTab, setOrgTab] = useState<'overview' | 'queue' | 'kiosk'>('overview');
 
   const activeMembership =
     myOrgs.find((m) => m.organization.id === selectedOrgId) ?? myOrgs[0] ?? null;
   const activeOrg = activeMembership?.organization ?? null;
   const isAdmin = activeMembership?.role === 'org_admin';
+  const canSupervise = isAdmin || activeMembership?.role === 'supervisor';
 
   const { data: peers = [] } = useOrgPeers(activeOrg?.id ?? null);
   const { data: invitations = [] } = useOrgInvitations(activeOrg?.id ?? null, isAdmin);
@@ -287,6 +293,49 @@ export function OrgHubPage() {
             </div>
           )}
 
+          {/* M8 Organization Sub-Navigation Tabs */}
+          {canSupervise && (
+            <div
+              role="tablist"
+              aria-label="Organization workspace section"
+              className="inline-flex rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1"
+            >
+              {(
+                [
+                  { id: 'overview', label: 'Overview & Team', icon: Users },
+                  { id: 'queue', label: 'Supervisor Queue', icon: ClipboardCheck },
+                  { id: 'kiosk', label: 'QR Kiosk', icon: QrCode },
+                ] as const
+              ).map((t) => {
+                const Icon = t.icon;
+                const active = orgTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setOrgTab(t.id)}
+                    className={`pressable inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-3 text-xs font-medium transition-colors ${
+                      active
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {orgTab === 'queue' && canSupervise ? (
+            <SupervisorQueuePanel organizationId={activeOrg.id} peers={peers} />
+          ) : orgTab === 'kiosk' && canSupervise ? (
+            <QrKioskPanel organizationId={activeOrg.id} />
+          ) : (
+          <>
           {/* Admin Invite Panel */}
           {isAdmin && (
             <Card>
@@ -465,6 +514,8 @@ export function OrgHubPage() {
               </ul>
             </CardContent>
           </Card>
+          </>
+          )}
         </div>
       )}
     </div>
