@@ -22,7 +22,10 @@ import { ShiftCard } from '@/features/attendance/ShiftCard';
 import type { HolidayRow, PlacementWithSchedule } from '@/features/placements/types';
 import { CompletionSimulatorModal } from './CompletionSimulatorModal';
 
-function formatLiveClock(timezone: string): { time: string; date: string } {
+const RING_RADIUS = 38;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+function formatLiveClock(timezone: string): { time: string; date: string; greeting: string } {
   const now = new Date();
   const time = new Intl.DateTimeFormat('en-US', {
     timeZone: timezone,
@@ -38,7 +41,39 @@ function formatLiveClock(timezone: string): { time: string; date: string } {
     day: 'numeric',
     year: 'numeric',
   }).format(now);
-  return { time, date };
+  const hour24 = Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      hour: 'numeric',
+      hour12: false,
+    }).format(now),
+  );
+  const greeting =
+    hour24 < 12 ? 'Good morning' : hour24 < 18 ? 'Good afternoon' : 'Good evening';
+  return { time, date, greeting };
+}
+
+function formatHolidayParts(isoDate: string): { month: string; day: string; weekday: string } {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return { month: '—', day: '—', weekday: '' };
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return {
+    month: new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(dt),
+    day: String(d).padStart(2, '0'),
+    weekday: new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(dt),
+  };
+}
+
+function formatEtaFriendly(eta: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(eta)) return eta;
+  const [y, m, d] = eta.split('-').map(Number);
+  if (!y || !m || !d) return eta;
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 export interface DashboardViewProps {
@@ -141,15 +176,19 @@ export function DashboardView({
       ? 'Completed!'
       : attendanceBundle?.forecast.estimatedCompletionDate ?? activePlacement.expected_end_date ?? '—';
 
+  const ringOffset = RING_CIRCUMFERENCE * (1 - Math.min(100, Math.max(0, pct)) / 100);
+
   return (
     <div className="space-y-5">
       {/* Greeting */}
-      <div className="flex flex-wrap items-end justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-[var(--text-secondary)]">{clock.date}</p>
-          <h1 className="text-[22px] font-semibold tracking-tight">Good day, {firstName}</h1>
+          <p className="text-xs font-medium text-[var(--text-secondary)]">{clock.date}</p>
+          <h1 className="mt-0.5 text-[24px] font-semibold tracking-tight text-[var(--text-primary)]">
+            {clock.greeting}, {firstName}
+          </h1>
         </div>
-        <Button variant="ghost" size="sm" asChild className="min-h-11">
+        <Button variant="secondary" size="sm" asChild className="min-h-10">
           <Link to={`/app/placements/${activePlacement.id}/edit`}>
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
             Edit placement
@@ -157,7 +196,7 @@ export function DashboardView({
         </Button>
       </div>
 
-      {/* Bento Grid: Above-the-fold Live Shift Card + Progress */}
+      {/* Bento Grid: Above-the-fold Live Shift Card + Apple Health-inspired Progress Ring */}
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <ShiftCard
@@ -170,62 +209,97 @@ export function DashboardView({
 
         {/* OJT Hours Progress Card */}
         <Card className="lg:col-span-5">
-          <CardContent className="flex h-full flex-col justify-between space-y-4 p-5">
-            <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-[var(--text-secondary)]">OJT Hours Progress</p>
-                {attendanceBundle && (
-                  <button
-                    type="button"
-                    onClick={() => setSimOpen(true)}
-                    className="pressable inline-flex items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-primary)] hover:bg-[var(--status-self-bg)]"
-                  >
-                    <Calculator className="h-3 w-3" aria-hidden="true" />
-                    What-If ETA
-                  </button>
-                )}
+          <CardContent className="flex h-full flex-col justify-between gap-5 p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-medium text-[var(--text-secondary)]">
+                    OJT Hours Progress
+                  </p>
+                  {attendanceBundle && (
+                    <button
+                      type="button"
+                      onClick={() => setSimOpen(true)}
+                      className="pressable inline-flex items-center gap-1 rounded-full bg-[var(--status-self-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--status-self-fg)] transition-opacity hover:opacity-90"
+                    >
+                      <Calculator className="h-3 w-3" aria-hidden="true" />
+                      What-If ETA
+                    </button>
+                  )}
+                </div>
+                <p className="tabular-nums text-[26px] font-semibold leading-tight tracking-tight text-[var(--text-primary)]">
+                  {renderedHours.toFixed(1)} / {requiredHours} hrs
+                </p>
+                <p className="tabular-nums text-xs text-[var(--text-secondary)]">
+                  {remainingHours.toFixed(1)} hrs remaining
+                </p>
               </div>
-              <p className="tabular-nums text-2xl font-semibold tracking-tight">
-                {renderedHours.toFixed(1)} / {requiredHours} hrs
-              </p>
-              <p className="tabular-nums text-xs text-[var(--text-secondary)]">
-                {pct.toFixed(1)}% completed • {remainingHours.toFixed(1)} hrs remaining
-              </p>
+
+              {/* Animated SVG Progress Ring */}
+              <svg
+                width="88"
+                height="88"
+                viewBox="0 0 88 88"
+                className="shrink-0"
+                aria-label={`${pct.toFixed(1)} percent completed`}
+              >
+                <circle
+                  cx="44"
+                  cy="44"
+                  r={RING_RADIUS}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="7"
+                  className="text-[var(--bg-subtle)]"
+                />
+                <circle
+                  cx="44"
+                  cy="44"
+                  r={RING_RADIUS}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="7"
+                  strokeDasharray={RING_CIRCUMFERENCE}
+                  strokeDashoffset={ringOffset}
+                  strokeLinecap="round"
+                  transform="rotate(-90 44 44)"
+                  className="ring-progress text-[var(--accent-primary)]"
+                />
+                <text
+                  x="44"
+                  y="48"
+                  textAnchor="middle"
+                  className="tabular-nums fill-[var(--text-primary)] text-[14px] font-semibold"
+                >
+                  {Math.round(pct)}%
+                </text>
+              </svg>
             </div>
 
-            <div className="space-y-3">
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                <div
-                  className="h-full rounded-full bg-[var(--accent-primary)] transition-[width] duration-300"
-                  style={{ width: `${pct}%` }}
-                />
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
+                <p className="text-[var(--text-secondary)]">Planned / day</p>
+                <p className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
+                  {planned ? planned.formatted : '—'}
+                </p>
               </div>
-
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <div className="rounded-[10px] bg-[var(--bg-subtle)] px-3 py-2.5">
-                  <p className="text-[var(--text-secondary)]">Planned / day</p>
-                  <p className="tabular-nums mt-0.5 font-semibold text-[var(--text-primary)]">
-                    {planned ? planned.formatted : '—'}
-                  </p>
-                </div>
-                <div className="rounded-[10px] bg-[var(--bg-subtle)] px-3 py-2.5">
-                  <p className="text-[var(--text-secondary)]">Estimated ETA</p>
-                  <p className="tabular-nums mt-0.5 font-semibold text-[var(--text-primary)]">
-                    {etaDate}
-                  </p>
-                </div>
+              <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
+                <p className="text-[var(--text-secondary)]">Estimated ETA</p>
+                <p className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
+                  {formatEtaFriendly(etaDate)}
+                </p>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Q4 Compact Today's Journal Nudge (cleanly below above-the-fold Shift Card + Progress) */}
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <div className="flex items-center gap-3">
+      {/* Compact Today's Journal Nudge */}
+      <Card className="card-interactive">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
+          <div className="flex items-center gap-3.5">
             <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] ${
                 hasTodayJournal
                   ? 'bg-[var(--status-approved-bg)] text-[var(--status-approved-fg)]'
                   : 'bg-[var(--status-self-bg)] text-[var(--status-self-fg)]'
@@ -259,13 +333,19 @@ export function DashboardView({
 
       {/* Upcoming PH Holidays */}
       <Card>
-        <CardContent className="space-y-3 p-5">
-          <div className="flex items-center justify-between">
+        <CardContent className="space-y-3.5 p-5">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-              <h2 className="text-sm font-semibold">Upcoming Philippine Holidays</h2>
+              <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-[var(--status-self-bg)] text-[var(--status-self-fg)]">
+                <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                Upcoming Philippine Holidays
+              </h2>
             </div>
-            <span className="text-xs text-[var(--text-muted)]">Excluded from ETA</span>
+            <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+              Excluded from ETA
+            </span>
           </div>
 
           {upcomingHolidays.length === 0 ? (
@@ -274,14 +354,33 @@ export function DashboardView({
             </p>
           ) : (
             <ul className="divide-y divide-[var(--border-hairline)]">
-              {upcomingHolidays.map((h) => (
-                <li key={h.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
-                  <span className="font-medium text-[var(--text-primary)]">{h.name}</span>
-                  <span className="tabular-nums shrink-0 text-[var(--text-secondary)]">
-                    {h.holiday_date}
-                  </span>
-                </li>
-              ))}
+              {upcomingHolidays.map((h) => {
+                const parts = formatHolidayParts(h.holiday_date);
+                return (
+                  <li key={h.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] leading-none">
+                        <span className="text-[9px] font-semibold uppercase text-[var(--accent-primary)]">
+                          {parts.month}
+                        </span>
+                        <span className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
+                          {parts.day}
+                        </span>
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-[var(--text-primary)]">{h.name}</p>
+                        <p className="text-xs capitalize text-[var(--text-secondary)]">
+                          {parts.weekday ? `${parts.weekday} • ` : ''}
+                          {h.holiday_type.replace('_', ' ')} holiday
+                        </p>
+                      </div>
+                    </div>
+                    <span className="tabular-nums shrink-0 rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+                      {h.holiday_date}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </CardContent>

@@ -6,6 +6,7 @@ import {
   Clock,
   FileSpreadsheet,
   Home,
+  Lock,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -14,7 +15,7 @@ import {
   User,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
 import {
@@ -56,8 +57,15 @@ function PlacementSwitcher({
       <SheetTrigger asChild>
         <button
           type="button"
-          className="pressable hover-surface inline-flex min-h-11 max-w-[220px] items-center gap-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-left text-xs sm:max-w-[280px]"
+          className="pressable hover-surface inline-flex min-h-11 max-w-[230px] items-center gap-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-left text-xs shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:max-w-[290px]"
         >
+          <span
+            className={cn(
+              'h-2 w-2 shrink-0 rounded-full',
+              activePlacement ? 'bg-[var(--accent-primary)]' : 'bg-[var(--text-muted)]',
+            )}
+            aria-hidden="true"
+          />
           <span className="truncate font-medium text-[var(--text-primary)]">
             {activePlacement ? activePlacement.company_name : 'No placement yet'}
           </span>
@@ -126,6 +134,7 @@ function PlacementSwitcher({
 }
 
 export function AppShell({ children }: { children?: ReactNode }) {
+  const location = useLocation();
   const { resolvedTheme, setTheme } = useTheme();
   const { data: placements = [] } = usePlacements();
   const setPrimary = useSetPrimaryPlacement();
@@ -167,17 +176,23 @@ export function AppShell({ children }: { children?: ReactNode }) {
         </div>
 
         <nav aria-label="Main navigation" className="flex-1 space-y-1 p-3">
+          {!sidebarCollapsed && (
+            <p className="px-3 pb-1 pt-1 text-[11px] font-medium text-[var(--text-muted)]">
+              Workspace
+            </p>
+          )}
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
+              title={sidebarCollapsed ? label : undefined}
               className={({ isActive }) =>
                 cn(
-                  'pressable flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition-colors',
+                  'pressable relative flex min-h-10 items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition-colors',
                   sidebarCollapsed && 'justify-center px-0',
                   isActive
-                    ? 'bg-[var(--status-self-bg)] text-[var(--status-self-fg)]'
+                    ? 'bg-[var(--status-self-bg)] text-[var(--status-self-fg)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent-primary)_18%,transparent)]'
                     : 'text-[var(--text-secondary)] hover-surface hover:text-[var(--text-primary)]',
                 )
               }
@@ -186,14 +201,22 @@ export function AppShell({ children }: { children?: ReactNode }) {
               {!sidebarCollapsed && <span>{label}</span>}
             </NavLink>
           ))}
+
+          <div className="my-2.5 border-t border-[var(--border-hairline)]" />
+          {!sidebarCollapsed && (
+            <p className="px-3 pb-1 text-[11px] font-medium text-[var(--text-muted)]">
+              Collaboration
+            </p>
+          )}
           <NavLink
             to="/app/org"
+            title={sidebarCollapsed ? 'Organization' : undefined}
             className={({ isActive }) =>
               cn(
-                'pressable flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition-colors',
+                'pressable relative flex min-h-10 items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition-colors',
                 sidebarCollapsed && 'justify-center px-0',
                 isActive
-                  ? 'bg-[var(--status-self-bg)] text-[var(--status-self-fg)]'
+                  ? 'bg-[var(--status-self-bg)] text-[var(--status-self-fg)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent-primary)_18%,transparent)]'
                   : 'text-[var(--text-secondary)] hover-surface hover:text-[var(--text-primary)]',
               )
             }
@@ -238,8 +261,13 @@ export function AppShell({ children }: { children?: ReactNode }) {
             <div className="flex items-center gap-2">
               <Link
                 to="/app/org"
-                className="pressable hidden rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 text-xs font-medium text-[var(--status-self-fg)] sm:inline-flex"
+                className="pressable hidden items-center gap-1.5 rounded-full bg-[var(--status-self-bg)] px-3 py-1 text-xs font-medium text-[var(--status-self-fg)] transition-opacity hover:opacity-90 sm:inline-flex"
               >
+                {activePlacement?.organization_id ? (
+                  <Building2 className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                )}
                 {activePlacement?.organization_id ? 'Org Mode' : 'Personal Mode'}
               </Link>
               <NotificationsBell />
@@ -263,8 +291,10 @@ export function AppShell({ children }: { children?: ReactNode }) {
         <OfflineStatusBar />
 
         {/* Route Content */}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-10">
-          {children ?? <Outlet />}
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-6 sm:px-6 md:pb-12">
+          <div key={location.pathname} className="animate-page-in">
+            {children ?? <Outlet />}
+          </div>
         </main>
       </div>
 
@@ -273,7 +303,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
         aria-label="Mobile navigation"
         className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-xs md:hidden"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-5 px-1 py-1">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -281,13 +311,24 @@ export function AppShell({ children }: { children?: ReactNode }) {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  'pressable flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
+                  'pressable flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-[10px] text-[11px] font-medium transition-colors',
                   isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]',
                 )
               }
             >
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              <span>{label}</span>
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={cn(
+                      'inline-flex h-7 w-11 items-center justify-center rounded-full transition-colors',
+                      isActive && 'bg-[var(--status-self-bg)]',
+                    )}
+                  >
+                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </span>
+                  <span>{label}</span>
+                </>
+              )}
             </NavLink>
           ))}
         </div>

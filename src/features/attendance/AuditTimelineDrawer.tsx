@@ -168,85 +168,99 @@ export function AuditTimelineDrawer({
               </div>
             )}
 
-            {/* Effective Event Stream */}
-            <div className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            {/* Effective Event Stream (Connected Vertical Timeline) */}
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-medium text-[var(--text-secondary)]">
                 Punch Ledger ({day.effectiveEvents.length})
               </h3>
               {day.effectiveEvents.length === 0 ? (
-                <p className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-4 text-center text-xs text-[var(--text-secondary)]">
+                <p className="rounded-[12px] border border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-5 text-center text-xs text-[var(--text-secondary)]">
                   No punches recorded for this date.
                 </p>
               ) : (
-                <ul className="space-y-2">
-                  {day.effectiveEvents.map((ev) => (
-                    <li
-                      key={ev.id}
-                      className={`rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs ${
-                        ev.isVoided ? 'opacity-60' : ''
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <Clock className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-                          <span className={`font-semibold ${ev.isVoided ? 'line-through' : ''}`}>
-                            {EVENT_LABELS[ev.eventType]}
+                <ol className="relative ml-2.5 space-y-2.5 border-l-2 border-[var(--border-hairline)] pl-4">
+                  {day.effectiveEvents.map((ev) => {
+                    const nodeColor = ev.isVoided
+                      ? 'bg-[var(--status-flagged-fg)]'
+                      : ev.eventType === 'time_in' || ev.eventType === 'break_out'
+                        ? 'bg-[var(--status-approved-fg)]'
+                        : ev.eventType === 'break_in'
+                          ? 'bg-[var(--status-pending-fg)]'
+                          : 'bg-[var(--accent-primary)]';
+
+                    return (
+                      <li
+                        key={ev.id}
+                        className={`relative rounded-[11px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs ${
+                          ev.isVoided ? 'opacity-60' : ''
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`absolute -left-[22px] top-3.5 h-2.5 w-2.5 rounded-full ring-4 ring-[var(--bg-surface)] ${nodeColor}`}
+                        />
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                            <span className={`font-semibold ${ev.isVoided ? 'line-through' : ''}`}>
+                              {EVENT_LABELS[ev.eventType]}
+                            </span>
+                            {ev.isVoided && (
+                              <span className="rounded-full bg-[var(--status-flagged-bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--status-flagged-fg)]">
+                                Voided
+                              </span>
+                            )}
+                            {ev.isOverridden && (
+                              <span className="rounded-full bg-[var(--status-pending-bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--status-pending-fg)]">
+                                Overridden
+                              </span>
+                            )}
+                            {ev.isSynthetic && (
+                              <span className="rounded-full bg-[var(--status-self-bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--status-self-fg)]">
+                                Added
+                              </span>
+                            )}
+                          </div>
+                          <span className={`tabular-nums font-semibold ${ev.isVoided ? 'line-through' : ''}`}>
+                            {formatLocalTimeShort(ev.effectiveTimestamp, placement.timezone)}
                           </span>
-                          {ev.isVoided && (
-                            <span className="rounded bg-[var(--status-flagged-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--status-flagged-fg)]">
-                              Voided
-                            </span>
-                          )}
-                          {ev.isOverridden && (
-                            <span className="rounded bg-[var(--status-pending-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--status-pending-fg)]">
-                              Overridden
-                            </span>
-                          )}
-                          {ev.isSynthetic && (
-                            <span className="rounded bg-[var(--status-self-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--status-self-fg)]">
-                              Added
+                        </div>
+
+                        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+                          <span className="capitalize">Method: {ev.captureMethod.replace(/_/g, ' ')}</span>
+                          {ev.isOverridden && ev.originalTimestamp && (
+                            <span className="tabular-nums">
+                              Original: {formatLocalTimeShort(ev.originalTimestamp, placement.timezone)}
                             </span>
                           )}
                         </div>
-                        <span className={`tabular-nums font-semibold ${ev.isVoided ? 'line-through' : ''}`}>
-                          {formatLocalTimeShort(ev.effectiveTimestamp, placement.timezone)}
-                        </span>
-                      </div>
 
-                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
-                        <span>Method: {ev.captureMethod.replace(/_/g, ' ')}</span>
-                        {ev.isOverridden && ev.originalTimestamp && (
-                          <span className="tabular-nums">
-                            Original: {formatLocalTimeShort(ev.originalTimestamp, placement.timezone)}
-                          </span>
-                        )}
-                      </div>
-
-                      {!ev.isVoided &&
-                        isPersonal &&
-                        ev.rawEventId &&
-                        (ev.anomalyFlags.includes('duplicate_cooldown') ||
-                          ev.anomalyFlags.includes('sequence_conflict')) && (
-                          <div className="mt-2">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="secondary"
-                              onClick={() =>
-                                setAdjustModal({
-                                  open: true,
-                                  type: 'void_duplicate_event',
-                                  targetId: ev.rawEventId,
-                                })
-                              }
-                            >
-                              Void Duplicate
-                            </Button>
-                          </div>
-                        )}
-                    </li>
-                  ))}
-                </ul>
+                        {!ev.isVoided &&
+                          isPersonal &&
+                          ev.rawEventId &&
+                          (ev.anomalyFlags.includes('duplicate_cooldown') ||
+                            ev.anomalyFlags.includes('sequence_conflict')) && (
+                            <div className="mt-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                onClick={() =>
+                                  setAdjustModal({
+                                    open: true,
+                                    type: 'void_duplicate_event',
+                                    targetId: ev.rawEventId,
+                                  })
+                                }
+                              >
+                                Void Duplicate
+                              </Button>
+                            </div>
+                          )}
+                      </li>
+                    );
+                  })}
+                </ol>
               )}
             </div>
 
