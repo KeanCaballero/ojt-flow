@@ -204,7 +204,7 @@ function InteractiveShiftCard() {
             <button
               type="button"
               onClick={() => setNudgeDismissed(true)}
-              className="shrink-0 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="min-h-11 shrink-0 px-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               Dismiss
             </button>

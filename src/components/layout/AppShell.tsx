@@ -1,0 +1,273 @@
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  Clock,
+  FileSpreadsheet,
+  Home,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Sun,
+  User,
+} from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { BrandMark } from '@/components/ui/BrandMark';
+import { Button } from '@/components/ui/Button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/Sheet';
+import { useTheme } from '@/components/ui/ThemeProvider';
+import { usePlacements, useSetPrimaryPlacement } from '@/features/placements/api';
+import type { PlacementWithSchedule } from '@/features/placements/types';
+import { cn } from '@/lib/cn';
+
+const NAV_ITEMS = [
+  { to: '/app', label: 'Home', icon: Home, end: true },
+  { to: '/app/attendance', label: 'Attendance', icon: Clock, end: false },
+  { to: '/app/journal', label: 'Journal', icon: BookOpen, end: false },
+  { to: '/app/reports', label: 'Reports', icon: FileSpreadsheet, end: false },
+  { to: '/app/profile', label: 'Profile', icon: User, end: false },
+] as const;
+
+function PlacementSwitcher({
+  placements,
+  activePlacement,
+  onSelect,
+}: {
+  placements: PlacementWithSchedule[];
+  activePlacement: PlacementWithSchedule | null;
+  onSelect: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const activeOnly = placements.filter((p) => p.status !== 'archived');
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <button
+          type="button"
+          className="pressable hover-surface inline-flex min-h-11 max-w-[220px] items-center gap-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-left text-xs sm:max-w-[280px]"
+        >
+          <span className="truncate font-medium text-[var(--text-primary)]">
+            {activePlacement ? activePlacement.company_name : 'No placement yet'}
+          </span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
+        </button>
+      </SheetTrigger>
+      <SheetContent side="bottom" className="sm:mx-auto sm:max-w-lg sm:rounded-t-[18px]">
+        <SheetTitle className="text-base font-semibold">Switch OJT Placement</SheetTitle>
+        <SheetDescription className="mt-1 text-xs text-[var(--text-secondary)]">
+          Choose which placement is active on your Dashboard and DTR exports.
+        </SheetDescription>
+
+        <div className="mt-4 space-y-2">
+          {activeOnly.length === 0 ? (
+            <p className="rounded-[10px] bg-[var(--bg-subtle)] p-4 text-sm text-[var(--text-secondary)]">
+              You haven&apos;t added an OJT placement yet.
+            </p>
+          ) : (
+            activeOnly.map((placement) => {
+              const isSelected = placement.id === activePlacement?.id;
+              return (
+                <button
+                  key={placement.id}
+                  type="button"
+                  onClick={() => {
+                    if (!isSelected) {
+                      onSelect(placement.id);
+                    }
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    'pressable flex min-h-11 w-full items-center justify-between rounded-[10px] border px-3.5 py-2.5 text-left transition-colors',
+                    isSelected
+                      ? 'border-[var(--accent-primary)] bg-[var(--status-self-bg)]/40'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover-surface',
+                  )}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                      {placement.company_name}
+                    </p>
+                    <p className="tabular-nums truncate text-xs text-[var(--text-secondary)]">
+                      {placement.title} • {placement.required_hours}h target
+                    </p>
+                  </div>
+                  {isSelected && (
+                    <Check className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        <div className="mt-4 border-t border-[var(--border-hairline)] pt-4">
+          <Button asChild className="w-full" onClick={() => setOpen(false)}>
+            <Link to="/app/placements/new">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add New Placement
+            </Link>
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+export function AppShell({ children }: { children?: ReactNode }) {
+  const { resolvedTheme, setTheme } = useTheme();
+  const { data: placements = [] } = usePlacements();
+  const setPrimary = useSetPrimaryPlacement();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const activePlacement =
+    placements.find((p) => p.is_primary && p.status !== 'archived') ??
+    placements.find((p) => p.status !== 'archived') ??
+    null;
+
+  return (
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] md:flex">
+      {/* Desktop Sidebar */}
+      <aside
+        className={cn(
+          'hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-[var(--border-hairline)] md:bg-[var(--bg-surface)]',
+          'transition-[width] duration-200 ease-[var(--ease-out)]',
+          sidebarCollapsed ? 'md:w-[76px]' : 'md:w-[240px]',
+        )}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-[var(--border-hairline)] px-4">
+          <Link to="/app" className="inline-flex min-w-0 items-center gap-2.5 text-sm font-semibold">
+            <BrandMark className="h-8 w-8 shrink-0" />
+            {!sidebarCollapsed && <span className="truncate">OJT Flow</span>}
+          </Link>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => setSidebarCollapsed((c) => !c)}
+            className="h-9 w-9 min-h-9 min-w-9"
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+            )}
+          </Button>
+        </div>
+
+        <nav aria-label="Main navigation" className="flex-1 space-y-1 p-3">
+          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                cn(
+                  'pressable flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition-colors',
+                  sidebarCollapsed && 'justify-center px-0',
+                  isActive
+                    ? 'bg-[var(--status-self-bg)] text-[var(--status-self-fg)]'
+                    : 'text-[var(--text-secondary)] hover-surface hover:text-[var(--text-primary)]',
+                )
+              }
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {!sidebarCollapsed && <span>{label}</span>}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="border-t border-[var(--border-hairline)] p-3">
+          <Button
+            variant="ghost"
+            onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+            className={cn('w-full justify-start', sidebarCollapsed && 'justify-center px-0')}
+          >
+            {resolvedTheme === 'dark' ? (
+              <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            {!sidebarCollapsed && <span>{resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}</span>}
+          </Button>
+        </div>
+      </aside>
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Context Bar */}
+        <header className="safe-top sticky top-0 z-20 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95 backdrop-blur-xs">
+          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Link to="/app" className="inline-flex items-center md:hidden">
+                <BrandMark className="h-7 w-7" />
+              </Link>
+              <PlacementSwitcher
+                placements={placements}
+                activePlacement={activePlacement}
+                onSelect={(id) => setPrimary.mutate(id)}
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="hidden rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 text-xs font-medium text-[var(--status-self-fg)] sm:inline-flex">
+                Personal Mode
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
+                onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                className="md:hidden"
+              >
+                {resolvedTheme === 'dark' ? (
+                  <Sun className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Moon className="h-4 w-4" aria-hidden="true" />
+                )}
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        {/* Route Content */}
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-10">
+          {children ?? <Outlet />}
+        </main>
+      </div>
+
+      {/* Mobile Fixed 5-Tab Bottom Nav */}
+      <nav
+        aria-label="Mobile navigation"
+        className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-xs md:hidden"
+      >
+        <div className="grid grid-cols-5">
+          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                cn(
+                  'pressable flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
+                  isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]',
+                )
+              }
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+}

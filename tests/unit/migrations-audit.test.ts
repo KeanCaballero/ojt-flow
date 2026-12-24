@@ -54,15 +54,16 @@ function readAllMigrations(): { files: string[]; sql: string } {
 }
 
 describe('M1 Supabase migrations static security & schema audit (Review Focus #3)', () => {
-  it('ships all 6 ordered SQL migrations and exposes only public in supabase/config.toml', () => {
+  it('ships all 7 ordered SQL migrations and exposes only public in supabase/config.toml', () => {
     const { files } = readAllMigrations();
-    expect(files.length).toBe(6);
+    expect(files.length).toBe(7);
     expect(files[0]).toContain('001_');
     expect(files[1]).toContain('002_');
     expect(files[2]).toContain('003_');
     expect(files[3]).toContain('004_');
     expect(files[4]).toContain('005_');
     expect(files[5]).toContain('006_');
+    expect(files[6]).toContain('007_');
 
     const configToml = readFileSync(resolve('supabase/config.toml'), 'utf8');
     expect(configToml).toMatch(/schemas\s*=\s*\[\s*"public"\s*\]/);
@@ -177,5 +178,11 @@ describe('M1 SQL review security hardening assertions (Findings #1-#6, #11)', ()
     const { sql } = readAllMigrations();
     expect(sql).toMatch(/guard_profiles_update[\s\S]*new\.email\s+is\s+distinct\s+from\s+old\.email/i);
     expect(sql).toMatch(/after\s+update\s+of\s+email\s+on\s+auth\.users/i);
+  });
+
+  it('defines atomic public.set_primary_placement RPC in migration 007 (Q6)', () => {
+    const { sql } = readAllMigrations();
+    expect(sql).toMatch(/create\s+(?:or\s+replace\s+)?function\s+public\.set_primary_placement/i);
+    expect(sql).toMatch(/security\s+invoker/i);
   });
 });

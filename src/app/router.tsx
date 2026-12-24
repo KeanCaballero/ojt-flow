@@ -17,14 +17,29 @@ const ForgotPasswordPage = lazy(() =>
 const ResetPasswordPage = lazy(() =>
   import('@/features/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
 );
-const AppShellPlaceholder = lazy(() =>
-  import('@/features/auth/AppShellPlaceholder').then((m) => ({ default: m.AppShellPlaceholder })),
-);
 const PrivacyPage = lazy(() =>
   import('@/features/legal/PrivacyPage').then((m) => ({ default: m.PrivacyPage })),
 );
 const TermsPage = lazy(() =>
   import('@/features/legal/TermsPage').then((m) => ({ default: m.TermsPage })),
+);
+const OnboardingPage = lazy(() =>
+  import('@/features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
+);
+const AppShell = lazy(() =>
+  import('@/components/layout/AppShell').then((m) => ({ default: m.AppShell })),
+);
+const DashboardPage = lazy(() =>
+  import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const PlacementFormPage = lazy(() =>
+  import('@/features/placements/PlacementFormPage').then((m) => ({ default: m.PlacementFormPage })),
+);
+const ProfilePage = lazy(() =>
+  import('@/features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
+const MilestoneTabPage = lazy(() =>
+  import('@/features/placeholders/MilestoneTabPage').then((m) => ({ default: m.MilestoneTabPage })),
 );
 
 function RouteSkeleton() {
@@ -71,14 +86,34 @@ export function AppRouter() {
           <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
+
           <Route
-            path="/app/*"
+            path="/onboarding"
             element={
               <AuthGate>
-                <AppShellPlaceholder />
+                <OnboardingPage />
               </AuthGate>
             }
           />
+
+          <Route
+            path="/app"
+            element={
+              <AuthGate>
+                <AppShell />
+              </AuthGate>
+            }
+          >
+            <Route index element={<DashboardPage />} />
+            <Route path="attendance" element={<MilestoneTabPage kind="attendance" />} />
+            <Route path="journal" element={<MilestoneTabPage kind="journal" />} />
+            <Route path="reports" element={<MilestoneTabPage kind="reports" />} />
+            <Route path="profile" element={<ProfilePage />} />
+            <Route path="settings" element={<ProfilePage />} />
+            <Route path="placements/new" element={<PlacementFormPage />} />
+            <Route path="placements/:id/edit" element={<PlacementFormPage />} />
+          </Route>
+
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>

@@ -27,7 +27,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   if (!user) {
-    const from = `${location.pathname}${location.search}`;
+    const from = `${location.pathname}${location.search}${location.hash}`;
     return <Navigate to="/auth/login" replace state={{ from }} />;
   }
 

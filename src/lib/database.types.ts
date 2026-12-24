@@ -109,9 +109,94 @@ export interface Database {
         };
         Relationships: [];
       };
+      work_schedules: {
+        Row: {
+          id: string;
+          placement_id: string;
+          effective_from: string;
+          effective_to: string | null;
+          work_days: number[];
+          scheduled_start_time: string;
+          scheduled_end_time: string;
+          is_overnight: boolean;
+          break_policy: 'auto_deduct_fallback' | 'explicit_only' | 'fixed_always';
+          default_break_minutes: number;
+          auto_break_threshold_minutes: number;
+          late_grace_minutes: number;
+          count_overtime: boolean;
+          max_creditable_minutes_per_day: number | null;
+          rounding_minutes: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          placement_id: string;
+          effective_from: string;
+          effective_to?: string | null;
+          work_days?: number[];
+          scheduled_start_time?: string;
+          scheduled_end_time?: string;
+          is_overnight?: boolean;
+          break_policy?: 'auto_deduct_fallback' | 'explicit_only' | 'fixed_always';
+          default_break_minutes?: number;
+          auto_break_threshold_minutes?: number;
+          late_grace_minutes?: number;
+          count_overtime?: boolean;
+          max_creditable_minutes_per_day?: number | null;
+          rounding_minutes?: number;
+        };
+        Update: {
+          effective_from?: string;
+          effective_to?: string | null;
+          work_days?: number[];
+          scheduled_start_time?: string;
+          scheduled_end_time?: string;
+          is_overnight?: boolean;
+          break_policy?: 'auto_deduct_fallback' | 'explicit_only' | 'fixed_always';
+          default_break_minutes?: number;
+          auto_break_threshold_minutes?: number;
+          late_grace_minutes?: number;
+          count_overtime?: boolean;
+          max_creditable_minutes_per_day?: number | null;
+          rounding_minutes?: number;
+        };
+        Relationships: [];
+      };
+      holidays: {
+        Row: {
+          id: string;
+          organization_id: string | null;
+          placement_id: string | null;
+          holiday_date: string;
+          name: string;
+          holiday_type: 'regular' | 'special_non_working' | 'company' | 'school';
+          country_code: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id?: string | null;
+          placement_id?: string | null;
+          holiday_date: string;
+          name: string;
+          holiday_type: 'regular' | 'special_non_working' | 'company' | 'school';
+          country_code?: string;
+        };
+        Update: {
+          holiday_date?: string;
+          name?: string;
+          holiday_type?: 'regular' | 'special_non_working' | 'company' | 'school';
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
+      set_primary_placement: {
+        Args: { p_placement_id: string };
+        Returns: undefined;
+      };
       get_peer_profiles: {
         Args: { p_org_id: string };
         Returns: Array<{
