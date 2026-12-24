@@ -1,6 +1,6 @@
 import type { BreakPolicy } from '../attendance/types';
 
-export const PRESET_REQUIRED_HOURS = [200, 300, 486, 500, 600] as const;
+export const PRESET_REQUIRED_HOURS = [200, 300, 400, 486, 500, 600, 720, 1000] as const;
 
 export interface SchedulePreset {
   id: string;
@@ -44,9 +44,22 @@ export const SCHEDULE_PRESETS: readonly SchedulePreset[] = [
     maxCreditableMinutesPerDay: 480,
   },
   {
+    id: 'shift_12h_day',
+    label: '12h Duty 7am–7pm',
+    description: 'Extended clinical, hospitality, or site duty (60m break)',
+    workDays: [1, 2, 3, 4, 5],
+    scheduledStartTime: '07:00:00',
+    scheduledEndTime: '19:00:00',
+    isOvernight: false,
+    breakPolicy: 'auto_deduct_fallback',
+    defaultBreakMinutes: 60,
+    autoBreakThresholdMinutes: 300,
+    maxCreditableMinutesPerDay: 660,
+  },
+  {
     id: 'night_10_7',
     label: 'Night Shift 10pm–7am',
-    description: 'Overnight BPO / ops shift (+1d anchor)',
+    description: 'Overnight hospital, hotel, or operations shift (+1d anchor)',
     workDays: [1, 2, 3, 4, 5],
     scheduledStartTime: '22:00:00',
     scheduledEndTime: '07:00:00',

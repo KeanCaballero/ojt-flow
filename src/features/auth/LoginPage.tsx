@@ -10,18 +10,18 @@ import { AuthLayout } from './AuthLayout';
 
 const DEMO_QA_ACCOUNTS = [
   {
-    label: 'Personal Intern',
-    detail: 'Maya Santos • NexusLabs PH (Personal Mode)',
+    label: 'Personal Intern · BS Accountancy',
+    detail: 'Maya Santos • Reyes & Navarro Advisory PH (Personal Mode)',
     email: 'intern.demo@ojtflow.app',
   },
   {
-    label: 'Org Intern',
-    detail: 'Paolo Mendoza • Acme Tech PH (Org Mode)',
+    label: 'Org Intern · BS Hospitality Mgmt',
+    detail: 'Paolo Mendoza • Pacific Grand Hotel PH (Org Mode)',
     email: 'org.intern.demo@ojtflow.app',
   },
   {
-    label: 'Supervisor / Admin',
-    detail: 'Engr. Marco Reyes • Queue & QR Kiosk',
+    label: 'Supervisor / Admin · Operations',
+    detail: 'Marco Reyes • Queue & QR Kiosk',
     email: 'supervisor.demo@ojtflow.app',
   },
 ] as const;

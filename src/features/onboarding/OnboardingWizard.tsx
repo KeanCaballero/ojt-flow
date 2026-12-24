@@ -13,6 +13,7 @@ import { useMemo, useState } from 'react';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
+import { CourseProgramSelect } from '@/components/ui/CourseProgramSelect';
 import { Input } from '@/components/ui/Input';
 import type { OnboardingPayload } from '@/features/placements/types';
 import { cn } from '@/lib/cn';
@@ -72,6 +73,7 @@ export function OnboardingWizard({
   const [title, setTitle] = useState('OJT Intern');
   const [department, setDepartment] = useState('');
   const [requiredHours, setRequiredHours] = useState<number>(486);
+  const [hoursManuallySet, setHoursManuallySet] = useState(false);
   const [startDate, setStartDate] = useState(todayStr);
   const [expectedEndDate, setExpectedEndDate] = useState('');
   const [showSupervisorFields, setShowSupervisorFields] = useState(false);
@@ -280,6 +282,22 @@ export function OnboardingWizard({
                 </div>
 
                 <div className="space-y-1.5">
+                  <label htmlFor="onb-course" className="block text-sm font-medium">
+                    Course / Program
+                  </label>
+                  <CourseProgramSelect
+                    id="onb-course"
+                    value={courseProgram}
+                    onChange={(nextValue, suggestedHours) => {
+                      setCourseProgram(nextValue);
+                      if (suggestedHours && !hoursManuallySet) {
+                        setRequiredHours(suggestedHours);
+                      }
+                    }}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
                   <label htmlFor="onb-tz" className="block text-sm font-medium">
                     Default timezone
                   </label>
@@ -303,7 +321,7 @@ export function OnboardingWizard({
                     onClick={() => setShowSchoolFields((s) => !s)}
                     className="flex min-h-11 w-full items-center justify-between px-3.5 py-2 text-left text-xs font-medium text-[var(--text-secondary)]"
                   >
-                    <span>Add school info for DTR headers (optional)</span>
+                    <span>Add school &amp; student ID for DTR headers (optional)</span>
                     <ChevronDown
                       className={cn(
                         'h-4 w-4 transition-transform duration-150',
@@ -314,7 +332,7 @@ export function OnboardingWizard({
                   </button>
 
                   {showSchoolFields && (
-                    <div className="space-y-3 border-t border-[var(--border-hairline)] p-3.5">
+                    <div className="grid gap-3 border-t border-[var(--border-hairline)] p-3.5 sm:grid-cols-2">
                       <div className="space-y-1">
                         <label htmlFor="onb-school" className="block text-xs font-medium">
                           School / University
@@ -323,32 +341,19 @@ export function OnboardingWizard({
                           id="onb-school"
                           value={schoolName}
                           onChange={(e) => setSchoolName(e.target.value)}
-                          placeholder="e.g., Polytechnic University of the Philippines"
+                          placeholder="e.g., University / College Name"
                         />
                       </div>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="space-y-1">
-                          <label htmlFor="onb-course" className="block text-xs font-medium">
-                            Course / Program
-                          </label>
-                          <Input
-                            id="onb-course"
-                            value={courseProgram}
-                            onChange={(e) => setCourseProgram(e.target.value)}
-                            placeholder="BS Computer Science"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label htmlFor="onb-student-id" className="block text-xs font-medium">
-                            Student ID
-                          </label>
-                          <Input
-                            id="onb-student-id"
-                            value={studentIdNumber}
-                            onChange={(e) => setStudentIdNumber(e.target.value)}
-                            placeholder="2023-00123-MN-0"
-                          />
-                        </div>
+                      <div className="space-y-1">
+                        <label htmlFor="onb-student-id" className="block text-xs font-medium">
+                          Student ID
+                        </label>
+                        <Input
+                          id="onb-student-id"
+                          value={studentIdNumber}
+                          onChange={(e) => setStudentIdNumber(e.target.value)}
+                          placeholder="e.g., 2023-00123"
+                        />
                       </div>
                     </div>
                   )}
@@ -372,13 +377,13 @@ export function OnboardingWizard({
 
                 <div className="space-y-1.5">
                   <label htmlFor="onb-company" className="block text-sm font-medium">
-                    Host company / office name
+                    Host company / organization / site
                   </label>
                   <Input
                     id="onb-company"
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="e.g., Acme Tech Solutions"
+                    placeholder="e.g., Host Company, Hospital, School, or Office"
                   />
                 </div>
 
@@ -391,7 +396,7 @@ export function OnboardingWizard({
                       id="onb-role"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      placeholder="Software Engineering Intern"
+                      placeholder="e.g., OJT Intern, Student Nurse, Trainee"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -402,7 +407,7 @@ export function OnboardingWizard({
                       id="onb-dept"
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      placeholder="Engineering"
+                      placeholder="e.g., Finance, Nursing, Operations, IT"
                     />
                   </div>
                 </div>
@@ -416,7 +421,10 @@ export function OnboardingWizard({
                       <button
                         key={hrs}
                         type="button"
-                        onClick={() => setRequiredHours(hrs)}
+                        onClick={() => {
+                          setRequiredHours(hrs);
+                          setHoursManuallySet(true);
+                        }}
                         className={cn(
                           'pressable tabular-nums min-h-10 rounded-full border px-3.5 text-xs font-medium transition-colors',
                           requiredHours === hrs
@@ -435,7 +443,10 @@ export function OnboardingWizard({
                     max={5000}
                     step="0.5"
                     value={requiredHours}
-                    onChange={(e) => setRequiredHours(Number(e.target.value))}
+                    onChange={(e) => {
+                      setRequiredHours(Number(e.target.value));
+                      setHoursManuallySet(true);
+                    }}
                     className="tabular-nums"
                   />
                 </div>
@@ -490,7 +501,7 @@ export function OnboardingWizard({
                           id="onb-sup-name"
                           value={supervisorName}
                           onChange={(e) => setSupervisorName(e.target.value)}
-                          placeholder="Engr. Maria Santos"
+                          placeholder="e.g., Maria Santos"
                         />
                       </div>
                       <div className="space-y-1">
@@ -501,7 +512,7 @@ export function OnboardingWizard({
                           id="onb-sup-title"
                           value={supervisorTitle}
                           onChange={(e) => setSupervisorTitle(e.target.value)}
-                          placeholder="Senior Software Engineer"
+                          placeholder="e.g., Immediate Supervisor / Clinical Instructor"
                         />
                       </div>
                     </div>

@@ -64,10 +64,10 @@ function formatHolidayParts(isoDate: string): { month: string; day: string; week
   };
 }
 
-function formatEtaFriendly(eta: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(eta)) return eta;
-  const [y, m, d] = eta.split('-').map(Number);
-  if (!y || !m || !d) return eta;
+function formatCompletionDateFriendly(dateStr: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return dateStr;
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -123,8 +123,8 @@ export function DashboardView({
             <div className="mx-auto max-w-md space-y-1.5">
               <h2 className="text-lg font-semibold">Set up your first OJT placement</h2>
               <p className="text-sm text-[var(--text-secondary)]">
-                Configure your host company, required hours (e.g., 486h or 600h), and daily work
-                schedule in under 60 seconds.
+                Configure your host company or site, required hours (e.g., 300h, 486h, or 600h), and
+                daily work schedule in under 60 seconds.
               </p>
             </div>
             <div className="flex flex-col justify-center gap-2.5 sm:flex-row">
@@ -171,7 +171,7 @@ export function DashboardView({
   const todaySummary = attendanceBundle
     ? (attendanceBundle.summary.daysByDate[attendanceBundle.todayLocalDate] ?? null)
     : null;
-  const etaDate =
+  const expectedCompletionDate =
     attendanceBundle?.forecast.status === 'completed'
       ? 'Completed!'
       : attendanceBundle?.forecast.estimatedCompletionDate ?? activePlacement.expected_end_date ?? '—';
@@ -287,7 +287,7 @@ export function DashboardView({
               <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
                 <p className="text-[var(--text-secondary)]">Expected Completion</p>
                 <p className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
-                  {formatEtaFriendly(etaDate)}
+                  {formatCompletionDateFriendly(expectedCompletionDate)}
                 </p>
               </div>
             </div>

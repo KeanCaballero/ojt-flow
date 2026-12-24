@@ -80,6 +80,73 @@ describe('M2 OnboardingWizard 3-step flow & live planned-hours preview', () => {
     );
   });
 
+  it('supports selecting any course/program from dropdown and pre-suggests required hours', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn().mockResolvedValue(undefined);
+
+    wrap(
+      <OnboardingWizard
+        initialFullName="Maria Santos"
+        initialTimezone="Asia/Manila"
+        isSubmitting={false}
+        onComplete={onComplete}
+        onSkip={vi.fn()}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText(/course \/ program/i), 'BS Nursing (BSN)');
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+
+    expect(screen.getByLabelText(/required ojt hours/i)).toHaveValue(1000);
+    await user.type(screen.getByLabelText(/company/i), 'Metro General Hospital');
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await user.click(screen.getByRole('button', { name: /finish setup/i }));
+
+    expect(onComplete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profile: expect.objectContaining({
+          fullName: 'Maria Santos',
+          courseProgram: 'BS Nursing (BSN)',
+        }),
+        placement: expect.objectContaining({
+          companyName: 'Metro General Hospital',
+          requiredHours: 1000,
+        }),
+      }),
+    );
+  });
+
+  it('supports custom course/program entry via Other option', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn().mockResolvedValue(undefined);
+
+    wrap(
+      <OnboardingWizard
+        initialFullName="Paolo Reyes"
+        initialTimezone="Asia/Manila"
+        isSubmitting={false}
+        onComplete={onComplete}
+        onSkip={vi.fn()}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText(/course \/ program/i), '__other__');
+    await user.type(screen.getByLabelText(/custom course or program/i), 'BS Aviation Technology');
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+
+    await user.type(screen.getByLabelText(/company/i), 'Philippine Aviation Center');
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await user.click(screen.getByRole('button', { name: /finish setup/i }));
+
+    expect(onComplete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profile: expect.objectContaining({
+          courseProgram: 'BS Aviation Technology',
+        }),
+      }),
+    );
+  });
+
   it('invokes onSkip when user clicks Skip for now', async () => {
     const user = userEvent.setup();
     const onSkip = vi.fn();

@@ -33,8 +33,24 @@ import { TagChipInput } from './TagChipInput';
 
 type JournalTab = 'editor' | 'entries';
 
-const SKILL_SUGGESTIONS = ['Debugging', 'Code Review', 'API Integration', 'Testing', 'Documentation'] as const;
-const TECH_SUGGESTIONS = ['React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'Git', 'SQL'] as const;
+const SKILL_SUGGESTIONS = [
+  'Communication',
+  'Documentation',
+  'Teamwork',
+  'Problem Solving',
+  'Client Service',
+  'Data Entry',
+  'Technical Skills',
+] as const;
+const TOOL_SUGGESTIONS = [
+  'MS Excel',
+  'Google Workspace',
+  'Canva',
+  'POS / ERP',
+  'Lab Equipment',
+  'CAD / Design',
+  'VS Code',
+] as const;
 
 interface DraftPayload {
   tasksPerformed: string;
@@ -462,7 +478,7 @@ export function JournalPage() {
                   rows={4}
                   value={tasksPerformed}
                   onChange={(e) => setTasksPerformed(e.target.value)}
-                  placeholder="List what you built, assisted with, or learned today…"
+                  placeholder="List what you worked on, assisted with, or learned today…"
                   className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none sm:text-sm"
                 />
               </div>
@@ -471,26 +487,26 @@ export function JournalPage() {
               <div className="grid gap-4 md:grid-cols-3">
                 <TagChipInput
                   id="journal-projects"
-                  label="Projects handled"
-                  placeholder="e.g., Inventory Portal"
+                  label="Projects / tasks handled"
+                  placeholder="e.g., Patient Intake, Audit, Site Report"
                   values={projectsHandled}
                   onChange={setProjectsHandled}
                 />
                 <TagChipInput
                   id="journal-skills"
                   label="Skills learned"
-                  placeholder="e.g., Debugging"
+                  placeholder="e.g., Documentation, Client Care"
                   values={skillsLearned}
                   onChange={setSkillsLearned}
                   suggestions={SKILL_SUGGESTIONS}
                 />
                 <TagChipInput
                   id="journal-tech"
-                  label="Technologies used"
-                  placeholder="e.g., React, SQL"
+                  label="Tools / software / equipment"
+                  placeholder="e.g., MS Excel, Canva, Lab Tools"
                   values={technologiesUsed}
                   onChange={setTechnologiesUsed}
-                  suggestions={TECH_SUGGESTIONS}
+                  suggestions={TOOL_SUGGESTIONS}
                 />
               </div>
 
@@ -508,7 +524,7 @@ export function JournalPage() {
                     rows={3}
                     value={problemsEncountered}
                     onChange={(e) => setProblemsEncountered(e.target.value)}
-                    placeholder="Any blockers or bugs you ran into…"
+                    placeholder="Any challenges, blockers, or issues you ran into…"
                     className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none sm:text-sm"
                   />
                 </div>

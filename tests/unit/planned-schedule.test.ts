@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALL_PROGRAM_OPTIONS,
   calculatePlannedDailyMinutes,
+  findProgramOption,
   formatMinutesShort,
   PRESET_REQUIRED_HOURS,
+  PROGRAM_CATEGORIES,
   SCHEDULE_PRESETS,
 } from '@shared/domain';
 
@@ -62,9 +65,13 @@ describe('shared/domain planned daily hours calculator (M2)', () => {
     expect(res.formatted).toBe('8h 00m');
   });
 
-  it('exposes PH required hours presets and schedule presets cleanly', () => {
-    expect(PRESET_REQUIRED_HOURS).toEqual([200, 300, 486, 500, 600]);
-    expect(SCHEDULE_PRESETS.length).toBeGreaterThanOrEqual(3);
+  it('exposes universal required hours presets, schedule presets, and course catalog cleanly', () => {
+    expect(PRESET_REQUIRED_HOURS).toEqual([200, 300, 400, 486, 500, 600, 720, 1000]);
+    expect(SCHEDULE_PRESETS.length).toBeGreaterThanOrEqual(4);
     expect(formatMinutesShort(495)).toBe('8h 15m');
+    expect(PROGRAM_CATEGORIES.length).toBeGreaterThanOrEqual(8);
+    expect(ALL_PROGRAM_OPTIONS.length).toBeGreaterThanOrEqual(30);
+    expect(findProgramOption('BS Nursing (BSN)')?.suggestedHours).toBe(1000);
+    expect(findProgramOption('BS Accountancy (BSA)')?.suggestedHours).toBe(400);
   });
 });

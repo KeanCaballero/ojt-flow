@@ -263,13 +263,13 @@ export function PlacementFormPage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="pl-company" className="block text-sm font-medium">
-                  Company / Office Name
+                  Host Company / Organization / Site
                 </label>
                 <Input
                   id="pl-company"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder="Acme Tech Solutions"
+                  placeholder="e.g., Host Company, Hospital, School, or Office"
                 />
               </div>
 

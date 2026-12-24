@@ -190,7 +190,7 @@ export function OrgHubPage() {
                     setOrgName(e.target.value);
                     if (!orgSlug) setOrgSlug(slugifyOrgName(e.target.value));
                   }}
-                  placeholder="Acme Tech Solutions PH"
+                  placeholder="Metro General Hospital or Reyes & Co."
                   className="mt-1"
                   required
                 />
@@ -203,7 +203,7 @@ export function OrgHubPage() {
                   id="org-slug"
                   value={orgSlug}
                   onChange={(e) => setOrgSlug(slugifyOrgName(e.target.value))}
-                  placeholder="acme-tech-ph"
+                  placeholder="metro-general-hospital"
                   className="mt-1"
                   required
                 />
@@ -216,7 +216,7 @@ export function OrgHubPage() {
                   id="org-ind"
                   value={orgIndustry}
                   onChange={(e) => setOrgIndustry(e.target.value)}
-                  placeholder="Software / IT"
+                  placeholder="e.g., Healthcare, Finance, Hospitality, IT"
                   className="mt-1"
                 />
               </div>

@@ -1,4 +1,5 @@
 export * from './attendance';
+export * from './programs/catalog';
 export * from './reports';
 export * from './schedule/planned';
 export * from './schemas/auth';

@@ -170,7 +170,7 @@ function InteractiveWorkspaceShowcase() {
                 {currentStatus.label}
               </span>
               <span className="tabular-nums text-xs text-[var(--text-secondary)]">
-                Asia/Manila · NexusLabs PH
+                Asia/Manila · Metro Civic &amp; Operations PH
               </span>
             </div>
 
@@ -299,20 +299,20 @@ function InteractiveWorkspaceShowcase() {
               </span>
             </div>
             <h3 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-              Refactored DTR export query &amp; added unit tests
+              Completed weekly operations audit &amp; handover report
             </h3>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              Paired with Engr. Marco Reyes to optimize weekly attendance aggregation in PostgreSQL
-              and verified lunch-break deductions across split shifts.
+              Assisted Supervisor Marco Reyes in reconciling weekly intake records, preparing the
+              department summary sheet, and organizing shift handover documentation.
             </p>
           </div>
 
           <div className="space-y-2.5 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 lg:col-span-4">
             <p className="text-xs font-medium text-[var(--text-secondary)]">
-              Skills &amp; Stack Tagged
+              Skills &amp; Tools Tagged
             </p>
             <div className="flex flex-wrap gap-1.5">
-              {['TypeScript', 'PostgreSQL', 'Testing', 'React 19'].map((tag) => (
+              {['Documentation', 'MS Excel', 'Reporting', 'Teamwork'].map((tag) => (
                 <span
                   key={tag}
                   className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
@@ -492,10 +492,10 @@ export function LandingPage() {
         <section className="border-y border-[var(--border-hairline)] bg-[var(--bg-surface)] py-5">
           <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 sm:px-8">
             <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Built for student interns &amp; practicum programs
+              Built for all courses, internships &amp; practicum programs
             </span>
             <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-[var(--text-secondary)]">
-              <span>486h / 500h / 600h presets</span>
+              <span>200h – 1000h+ presets (All Courses)</span>
               <span>Asia/Manila (UTC+8)</span>
               <span>CSC Form 48 PDF &amp; CSV</span>
               <span>PH Holiday-aware forecast</span>

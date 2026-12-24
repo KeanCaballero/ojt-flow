@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/app/auth-context';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
+import { CourseProgramSelect } from '@/components/ui/CourseProgramSelect';
 import { Input } from '@/components/ui/Input';
 import { useTheme, type ThemePreference } from '@/components/ui/ThemeProvider';
 import {
@@ -181,11 +182,10 @@ export function ProfilePage() {
                 <label htmlFor="prof-course" className="block text-sm font-medium">
                   Course / Program
                 </label>
-                <Input
+                <CourseProgramSelect
                   id="prof-course"
                   value={courseProgram}
-                  onChange={(e) => setCourseProgram(e.target.value)}
-                  placeholder="e.g., BS Computer Science"
+                  onChange={(nextValue) => setCourseProgram(nextValue)}
                 />
               </div>
               <div className="space-y-1.5">
