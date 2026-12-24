@@ -104,7 +104,7 @@ export const SheetContent = forwardRef<
         className={cn(
           'fixed z-50 border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-floating)] focus:outline-none',
           side === 'bottom' &&
-            'animate-sheet-bottom-in safe-bottom inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-[22px] border-t px-5 pb-6 pt-2 sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[18px] sm:border sm:p-6 sm:animate-dialog-in',
+            'animate-sheet-bottom-in inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-[22px] border-t px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-[460px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[20px] sm:border sm:p-6 sm:animate-dialog-in',
           side === 'right' &&
             'animate-sheet-right-in inset-y-0 right-0 w-full max-w-[480px] overflow-y-auto border-l p-6',
           className,

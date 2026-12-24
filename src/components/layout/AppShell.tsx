@@ -1,4 +1,5 @@
 import {
+  Briefcase,
   Building2,
   Check,
   ChevronDown,
@@ -7,6 +8,7 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Pencil,
   Plus,
   Sun,
 } from 'lucide-react';
@@ -48,6 +50,18 @@ const NAV_ITEMS = [
   { to: '/app/profile', label: 'Profile', icon: ProfileNavIcon, end: false },
 ] as const;
 
+function getCompanyInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter((w) => w !== '&' && w !== '-')
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('') || 'OJ'
+  );
+}
+
 function PlacementSwitcher({
   placements,
   activePlacement,
@@ -87,65 +101,136 @@ function PlacementSwitcher({
           />
         </button>
       </SheetTrigger>
-      <SheetContent side="bottom">
-        <SheetTitle className="text-base font-semibold">Switch OJT Placement</SheetTitle>
-        <SheetDescription className="mt-1 text-xs text-[var(--text-secondary)]">
-          Choose which placement is active on your Dashboard and DTR exports.
-        </SheetDescription>
+      <SheetContent side="bottom" className="overflow-hidden sm:p-0">
+        {/* Header */}
+        <div className="pr-10 sm:px-6 sm:pb-4 sm:pt-5">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[var(--status-self-bg)] text-[var(--status-self-fg)]">
+              <Briefcase className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <SheetTitle className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
+                Switch OJT Placement
+              </SheetTitle>
+              <SheetDescription className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                Select which internship is active on your Dashboard and DTRs.
+              </SheetDescription>
+            </div>
+          </div>
+        </div>
 
-        <div className="mt-4 space-y-2">
+        {/* Placement List */}
+        <div className="mt-4 max-h-[46dvh] space-y-2 overflow-y-auto sm:mt-0 sm:px-6 sm:pb-5">
           {activeOnly.length === 0 ? (
-            <p className="rounded-[10px] bg-[var(--bg-subtle)] p-4 text-sm text-[var(--text-secondary)]">
-              You haven&apos;t added an OJT placement yet.
-            </p>
+            <div className="rounded-[14px] border border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-6 text-center">
+              <p className="text-sm font-medium text-[var(--text-primary)]">No active placement yet</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Add your host company to start logging shifts and generating CSC Form 48 DTRs.
+              </p>
+            </div>
           ) : (
             activeOnly.map((placement) => {
               const isSelected = placement.id === activePlacement?.id;
               return (
-                <button
+                <div
                   key={placement.id}
-                  type="button"
-                  onClick={() => {
-                    if (!isSelected) {
-                      onSelect(placement.id);
-                    }
-                    setOpen(false);
-                  }}
                   className={cn(
-                    'pressable flex min-h-11 w-full items-center justify-between rounded-[10px] border px-3.5 py-2.5 text-left transition-colors',
+                    'group relative flex items-center gap-3 rounded-[14px] border p-3 transition-[border-color,background-color,box-shadow] duration-150',
                     isSelected
-                      ? 'border-[var(--accent-primary)] bg-[var(--status-self-bg)]/40'
-                      : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover-surface',
+                      ? 'border-[var(--accent-primary)]/45 bg-[var(--bg-canvas)] shadow-[0_2px_10px_-4px_rgba(15,118,110,0.18)] ring-1 ring-[var(--accent-primary)]/15'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)]/30 hover:bg-[var(--bg-canvas)]',
                   )}
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                      {placement.company_name}
-                    </p>
-                    <p className="tabular-nums truncate text-xs text-[var(--text-secondary)]">
-                      {placement.title} • {placement.required_hours}h target
-                    </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isSelected) {
+                        onSelect(placement.id);
+                      }
+                      setOpen(false);
+                    }}
+                    className="pressable flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    {/* Monogram Avatar */}
+                    <span
+                      className={cn(
+                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] text-xs font-bold tracking-tight transition-colors',
+                        isSelected
+                          ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                          : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] group-hover:bg-[var(--status-self-bg)] group-hover:text-[var(--status-self-fg)]',
+                      )}
+                    >
+                      {getCompanyInitials(placement.company_name)}
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                          {placement.company_name}
+                        </p>
+                        {isSelected && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--status-self-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-self-fg)]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" />
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p className="tabular-nums mt-0.5 truncate text-xs text-[var(--text-secondary)]">
+                        {placement.title} · {placement.required_hours}h ·{' '}
+                        {placement.organization_id ? 'Org Mode' : 'Personal'}
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* Inline quick actions */}
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Link
+                      to={`/app/placements/${placement.id}/edit`}
+                      onClick={() => setOpen(false)}
+                      title="Edit placement"
+                      aria-label={`Edit ${placement.company_name}`}
+                      className="pressable hover-surface inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--status-self-bg)] text-[var(--accent-primary)]"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                    )}
                   </div>
-                  {isSelected && (
-                    <Check className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
-                  )}
-                </button>
+                </div>
               );
             })
           )}
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-2">
-          <Button asChild className="w-full" onClick={() => setOpen(false)}>
-            <Link to="/app/placements/new">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Placement
-            </Link>
-          </Button>
-          <Button variant="secondary" asChild className="w-full" onClick={() => setOpen(false)}>
+        {/* Dedicated Tinted Footer Bar with Generous Breathing Room */}
+        <div className="mt-5 flex flex-col-reverse gap-2 border-t border-[var(--border-hairline)] pt-4 sm:mt-0 sm:flex-row sm:items-center sm:justify-between sm:bg-[var(--bg-canvas)]/80 sm:px-6 sm:py-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            asChild
+            className="min-h-10 w-full justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:w-auto"
+            onClick={() => setOpen(false)}
+          >
             <Link to="/app/org">
               <Building2 className="h-4 w-4" aria-hidden="true" />
               Organization Hub
+            </Link>
+          </Button>
+          <Button
+            asChild
+            size="sm"
+            className="min-h-10 w-full px-4 sm:w-auto"
+            onClick={() => setOpen(false)}
+          >
+            <Link to="/app/placements/new">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Placement
             </Link>
           </Button>
         </div>
