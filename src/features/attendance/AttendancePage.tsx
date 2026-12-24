@@ -241,7 +241,7 @@ export function AttendancePage() {
         <div
           role="tablist"
           aria-label="Attendance view"
-          className="inline-flex rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1"
+          className="grid w-full grid-cols-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 sm:inline-flex sm:w-auto"
         >
           {(
             [
@@ -259,9 +259,9 @@ export function AttendancePage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`pressable inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-3 text-xs font-medium transition-colors ${
+                className={`pressable inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[9px] px-3 text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-[var(--shadow-primary-btn)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -452,38 +452,50 @@ export function AttendancePage() {
 
       {/* CALENDAR TAB */}
       {activeTab === 'calendar' && (
-        <div key="tab-calendar" className="animate-panel-in space-y-4">
-          {/* Monthly KPI Strip */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div key="tab-calendar" className="animate-panel-in space-y-3.5 sm:space-y-4">
+          {/* Monthly KPI Strip (Compact 4-up bar on mobile so full calendar fits above fold) */}
+          <div className="grid grid-cols-4 gap-2 sm:gap-3">
             <Card>
-              <CardContent className="p-3.5">
-                <p className="text-[11px] font-medium text-[var(--text-secondary)]">Days Worked</p>
-                <p className="tabular-nums mt-1 text-xl font-semibold text-[var(--text-primary)]">
+              <CardContent className="p-2.5 text-center sm:p-3.5 sm:text-left">
+                <p className="truncate text-[10px] font-medium text-[var(--text-secondary)] sm:text-[11px]">
+                  <span className="sm:hidden">Worked</span>
+                  <span className="hidden sm:inline">Days Worked</span>
+                </p>
+                <p className="tabular-nums mt-0.5 text-base font-semibold text-[var(--text-primary)] sm:mt-1 sm:text-xl">
                   {monthStats.workedDays}
                 </p>
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-3.5">
-                <p className="text-[11px] font-medium text-[var(--text-secondary)]">Credited Hours</p>
-                <p className="tabular-nums mt-1 text-xl font-semibold text-[var(--accent-primary)]">
+              <CardContent className="p-2.5 text-center sm:p-3.5 sm:text-left">
+                <p className="truncate text-[10px] font-medium text-[var(--text-secondary)] sm:text-[11px]">
+                  <span className="sm:hidden">Hours</span>
+                  <span className="hidden sm:inline">Credited Hours</span>
+                </p>
+                <p className="tabular-nums mt-0.5 text-base font-semibold text-[var(--accent-primary)] sm:mt-1 sm:text-xl">
                   {(monthStats.totalMinutes / 60).toFixed(1)}h
                 </p>
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-3.5">
-                <p className="text-[11px] font-medium text-[var(--text-secondary)]">PH Holidays</p>
-                <p className="tabular-nums mt-1 text-xl font-semibold text-[var(--text-primary)]">
+              <CardContent className="p-2.5 text-center sm:p-3.5 sm:text-left">
+                <p className="truncate text-[10px] font-medium text-[var(--text-secondary)] sm:text-[11px]">
+                  <span className="sm:hidden">Holidays</span>
+                  <span className="hidden sm:inline">PH Holidays</span>
+                </p>
+                <p className="tabular-nums mt-0.5 text-base font-semibold text-[var(--text-primary)] sm:mt-1 sm:text-xl">
                   {monthStats.holidaysCount}
                 </p>
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-3.5">
-                <p className="text-[11px] font-medium text-[var(--text-secondary)]">Needs Attention</p>
+              <CardContent className="p-2.5 text-center sm:p-3.5 sm:text-left">
+                <p className="truncate text-[10px] font-medium text-[var(--text-secondary)] sm:text-[11px]">
+                  <span className="sm:hidden">Alerts</span>
+                  <span className="hidden sm:inline">Needs Attention</span>
+                </p>
                 <p
-                  className={`tabular-nums mt-1 text-xl font-semibold ${
+                  className={`tabular-nums mt-0.5 text-base font-semibold sm:mt-1 sm:text-xl ${
                     monthStats.attentionCount > 0
                       ? 'text-[var(--status-flagged-fg)]'
                       : 'text-[var(--text-primary)]'
@@ -496,7 +508,7 @@ export function AttendancePage() {
           </div>
 
           <Card>
-            <CardContent className="space-y-4 p-5">
+            <CardContent className="space-y-3 p-3.5 sm:space-y-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold tracking-tight">{monthBounds.label}</h2>
                 <div className="flex items-center gap-1.5">
@@ -533,7 +545,7 @@ export function AttendancePage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-[var(--text-muted)]">
+              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-[var(--text-muted)] sm:gap-1.5">
                 {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
                   <div key={d} className="py-1">
                     {d}
@@ -541,10 +553,10 @@ export function AttendancePage() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-7 gap-1.5">
+              <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
                 {calendarCells.map((cell, idx) => {
                   if (!cell.date || !cell.dayNum) {
-                    return <div key={`empty-${idx}`} className="h-16" />;
+                    return <div key={`empty-${idx}`} className="h-13 sm:h-16" />;
                   }
                   const day = cell.summary;
                   const badge = day ? STATUS_BADGE[day.dayStatus] : null;
@@ -559,7 +571,7 @@ export function AttendancePage() {
                       key={cell.date}
                       type="button"
                       onClick={() => setSelectedDate(cell.date)}
-                      className={`pressable flex h-16 flex-col items-center justify-between rounded-[11px] border p-1.5 text-xs transition-colors ${
+                      className={`pressable flex h-13 flex-col items-center justify-between rounded-[10px] border px-0.5 py-1.5 text-xs transition-colors sm:h-16 sm:rounded-[11px] sm:p-1.5 ${
                         isToday
                           ? 'border-[var(--accent-primary)] bg-[var(--status-self-bg)]/25 ring-1 ring-[var(--accent-primary)]/40'
                           : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)]/45'
@@ -577,12 +589,12 @@ export function AttendancePage() {
 
                       {day && badge && !isQuietDay ? (
                         <span
-                          className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${badge.className}`}
+                          className={`inline-flex max-w-full items-center gap-0.5 truncate rounded-full px-1 py-0.5 text-[9px] font-semibold sm:px-1.5 sm:text-[10px] ${badge.className}`}
                         >
                           {hasWarning ? (
-                            <AlertCircle className="h-2.5 w-2.5" aria-hidden="true" />
+                            <AlertCircle className="hidden h-2.5 w-2.5 sm:inline" aria-hidden="true" />
                           ) : day.dayStatus === 'present' ? (
-                            <CheckCircle2 className="h-2.5 w-2.5" aria-hidden="true" />
+                            <CheckCircle2 className="hidden h-2.5 w-2.5 sm:inline" aria-hidden="true" />
                           ) : null}
                           {day.creditableMinutes > 0
                             ? `${(day.creditableMinutes / 60).toFixed(1)}h`

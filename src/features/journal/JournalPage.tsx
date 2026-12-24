@@ -326,7 +326,7 @@ export function JournalPage() {
         <div
           role="tablist"
           aria-label="Journal view"
-          className="inline-flex rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1"
+          className="grid w-full grid-cols-2 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 sm:inline-flex sm:w-auto"
         >
           {(
             [
@@ -343,9 +343,9 @@ export function JournalPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`pressable inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-3 text-xs font-medium transition-colors ${
+                className={`pressable inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[9px] px-3 text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-[var(--shadow-primary-btn)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -360,7 +360,7 @@ export function JournalPage() {
       {/* DAILY ENTRY EDITOR */}
       {activeTab === 'editor' && (
         <Card key="journal-editor" className="animate-panel-in">
-          <CardContent className="space-y-5 p-5 sm:p-6">
+          <CardContent className="space-y-5 p-4 sm:p-6">
             {/* Date Picker + Privacy Toggle Row */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
               <div className="flex flex-wrap items-center gap-2">
@@ -463,7 +463,7 @@ export function JournalPage() {
                   value={tasksPerformed}
                   onChange={(e) => setTasksPerformed(e.target.value)}
                   placeholder="List what you built, assisted with, or learned today…"
-                  className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none"
+                  className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none sm:text-sm"
                 />
               </div>
 
@@ -509,7 +509,7 @@ export function JournalPage() {
                     value={problemsEncountered}
                     onChange={(e) => setProblemsEncountered(e.target.value)}
                     placeholder="Any blockers or bugs you ran into…"
-                    className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none"
+                    className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none sm:text-sm"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -525,7 +525,7 @@ export function JournalPage() {
                     value={solutionsTaken}
                     onChange={(e) => setSolutionsTaken(e.target.value)}
                     placeholder="How you resolved or escalated them…"
-                    className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none"
+                    className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none sm:text-sm"
                   />
                 </div>
               </div>
@@ -544,7 +544,7 @@ export function JournalPage() {
                   value={dailyReflections}
                   onChange={(e) => setDailyReflections(e.target.value)}
                   placeholder="Key takeaways for your weekly accomplishment report…"
-                  className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none"
+                  className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none sm:text-sm"
                 />
               </div>
 
@@ -569,7 +569,7 @@ export function JournalPage() {
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="sticky bottom-[60px] z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 rounded-b-[14px] border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:rounded-none sm:border-t-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-1 sm:backdrop-blur-none">
                 <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
                   {existingEntry && (
                     <span className="tabular-nums rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 font-medium text-[var(--text-secondary)]">
@@ -584,7 +584,7 @@ export function JournalPage() {
                   )}
                 </div>
 
-                <Button type="submit" disabled={saveMutation.isPending}>
+                <Button type="submit" disabled={saveMutation.isPending} className="min-h-11 flex-1 sm:flex-none">
                   <Save className="h-4 w-4" aria-hidden="true" />
                   {saveMutation.isPending
                     ? 'Saving…'

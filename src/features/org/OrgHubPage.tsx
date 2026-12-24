@@ -242,15 +242,15 @@ export function OrgHubPage() {
             <LinkIcon className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
             <h2 className="text-sm font-semibold">Have an Organization Invite?</h2>
           </div>
-          <form onSubmit={handleJoinSubmit} className="mt-3 flex flex-wrap gap-2">
+          <form onSubmit={handleJoinSubmit} className="mt-3 flex flex-col gap-2 sm:flex-row">
             <Input
               aria-label="Invite link or token"
               value={inviteInput}
               onChange={(e) => setInviteInput(e.target.value)}
               placeholder="Paste invite link (/join/...) or token code"
-              className="min-w-[220px] flex-1"
+              className="min-w-0 flex-1"
             />
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" className="w-full sm:w-auto">
               Open Invite
             </Button>
           </form>
@@ -332,12 +332,12 @@ export function OrgHubPage() {
             <div
               role="tablist"
               aria-label="Organization workspace section"
-              className="inline-flex rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1"
+              className="grid w-full grid-cols-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 sm:inline-flex sm:w-auto"
             >
               {(
                 [
-                  { id: 'overview', label: 'Overview & Team', icon: Users },
-                  { id: 'queue', label: 'Supervisor Queue', icon: ClipboardCheck },
+                  { id: 'overview', label: 'Overview', icon: Users },
+                  { id: 'queue', label: 'Queue', icon: ClipboardCheck },
                   { id: 'kiosk', label: 'QR Kiosk', icon: QrCode },
                 ] as const
               ).map((t) => {
@@ -350,14 +350,14 @@ export function OrgHubPage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setOrgTab(t.id)}
-                    className={`pressable inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-3 text-xs font-medium transition-colors ${
+                    className={`pressable inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[9px] px-2.5 text-xs font-medium transition-colors sm:px-3 ${
                       active
-                        ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-[var(--shadow-primary-btn)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t.label}
+                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t.label}</span>
                   </button>
                 );
               })}

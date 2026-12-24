@@ -179,25 +179,26 @@ export function DashboardView({
   const ringOffset = RING_CIRCUMFERENCE * (1 - Math.min(100, Math.max(0, pct)) / 100);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {/* Greeting */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
           <p className="text-xs font-medium text-[var(--text-secondary)]">{clock.date}</p>
-          <h1 className="mt-0.5 text-[24px] font-semibold tracking-tight text-[var(--text-primary)]">
+          <h1 className="mt-0.5 truncate text-[22px] font-semibold tracking-tight text-[var(--text-primary)] sm:text-[24px]">
             {clock.greeting}, {firstName}
           </h1>
         </div>
-        <Button variant="secondary" size="sm" asChild className="min-h-10">
+        <Button variant="secondary" size="sm" asChild className="min-h-10 shrink-0 px-3">
           <Link to={`/app/placements/${activePlacement.id}/edit`}>
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            Edit placement
+            <span className="hidden sm:inline">Edit placement</span>
+            <span className="sm:hidden">Edit</span>
           </Link>
         </Button>
       </div>
 
       {/* Bento Grid: Above-the-fold Live Shift Card + Apple Health-inspired Progress Ring */}
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid gap-3.5 sm:gap-4 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <ShiftCard
             placement={activePlacement}
@@ -209,7 +210,7 @@ export function DashboardView({
 
         {/* OJT Hours Progress Card */}
         <Card className="lg:col-span-5">
-          <CardContent className="flex h-full flex-col justify-between gap-5 p-5">
+          <CardContent className="flex h-full flex-col justify-between gap-4 p-4 sm:gap-5 sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +334,7 @@ export function DashboardView({
 
       {/* Upcoming PH Holidays */}
       <Card>
-        <CardContent className="space-y-3.5 p-5">
+        <CardContent className="space-y-3 p-4 sm:space-y-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-[var(--status-self-bg)] text-[var(--status-self-fg)]">
