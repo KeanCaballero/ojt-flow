@@ -144,7 +144,7 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
   return (
     <>
       <Card>
-        <CardContent className="space-y-4 p-5">
+        <CardContent className="space-y-3.5 p-4 sm:space-y-4 sm:p-5">
           {/* Header */}
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
@@ -229,13 +229,13 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
             </div>
           )}
 
-          {/* Action Buttons */}
+          {/* Action Buttons (48px thumb-zone targets) */}
           {status === 'idle' || shiftState?.openSessionIsStale ? (
             <Button
               type="button"
               onClick={() => void executePunch('time_in')}
               disabled={busy}
-              className="w-full"
+              className="min-h-12 w-full text-[15px] font-semibold"
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
               {punchMutation.isPending ? 'Recording Time In…' : 'Time In'}
@@ -247,11 +247,17 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
                 variant="secondary"
                 onClick={() => void executePunch('break_in')}
                 disabled={busy}
+                className="min-h-12 text-[14px] font-semibold"
               >
                 <Coffee className="h-4 w-4" aria-hidden="true" />
                 Start Break
               </Button>
-              <Button type="button" onClick={handleTimeOutClick} disabled={busy}>
+              <Button
+                type="button"
+                onClick={handleTimeOutClick}
+                disabled={busy}
+                className="min-h-12 text-[14px] font-semibold"
+              >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 {punchMutation.isPending ? 'Saving…' : 'Time Out'}
               </Button>
@@ -262,6 +268,7 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
                 type="button"
                 onClick={() => void executePunch('break_out')}
                 disabled={busy}
+                className="min-h-12 text-[14px] font-semibold"
               >
                 <Play className="h-4 w-4" aria-hidden="true" />
                 Resume Shift
@@ -271,6 +278,7 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
                 variant="secondary"
                 onClick={handleTimeOutClick}
                 disabled={busy}
+                className="min-h-12 text-[14px] font-semibold"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 Time Out

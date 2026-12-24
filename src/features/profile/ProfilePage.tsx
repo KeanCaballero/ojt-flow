@@ -1,7 +1,9 @@
 import {
   Archive,
   ArchiveRestore,
+  Building2,
   CheckCircle2,
+  ChevronRight,
   Loader2,
   LogOut,
   Monitor,
@@ -94,25 +96,31 @@ export function ProfilePage() {
     <div className="space-y-6">
       {/* Profile Identity Header Card */}
       <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-          <div className="flex items-center gap-3.5">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:gap-4 sm:p-5">
+          <div className="flex min-w-0 flex-1 items-center gap-3.5">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--status-self-bg)] text-base font-semibold text-[var(--status-self-fg)]">
               {initials || 'I'}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 className="truncate text-[20px] font-semibold tracking-tight text-[var(--text-primary)]">
                 {fullName.trim() || 'Profile & Settings'}
               </h1>
               <p className="truncate text-xs text-[var(--text-secondary)]">
                 {user?.email ?? 'Signed-in intern'}
-                {schoolName.trim() ? ` • ${schoolName.trim()}` : ' • Personal Mode'}
               </p>
+              {schoolName.trim() && (
+                <p className="truncate text-[11px] text-[var(--text-muted)]">
+                  {schoolName.trim()}
+                </p>
+              )}
             </div>
           </div>
           <Button
             variant="secondary"
+            size="sm"
             disabled={signingOut}
             onClick={() => void handleSignOut()}
+            className="min-h-10 shrink-0"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Sign Out
@@ -120,9 +128,30 @@ export function ProfilePage() {
         </CardContent>
       </Card>
 
+      {/* Quick Access to Organization Hub (essential for mobile phone navigation) */}
+      <Link
+        to="/app/org"
+        className="pressable card-interactive flex items-center justify-between gap-3 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] sm:px-5"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[var(--status-self-bg)] text-[var(--status-self-fg)]">
+            <Building2 className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              Organization &amp; Host Invites
+            </p>
+            <p className="truncate text-xs text-[var(--text-secondary)]">
+              Join a host company, paste an invite code, or manage interns.
+            </p>
+          </div>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+      </Link>
+
       {/* Personal Identity */}
       <Card>
-        <CardContent className="p-5">
+        <CardContent className="p-4 sm:p-5">
           <form onSubmit={(e) => void handleSaveProfile(e)} className="space-y-4">
             <h2 className="text-base font-semibold">Personal &amp; School Details</h2>
 
@@ -173,7 +202,7 @@ export function ProfilePage() {
             </div>
 
             <div className="flex justify-end">
-              <Button type="submit" disabled={updateProfile.isPending}>
+              <Button type="submit" disabled={updateProfile.isPending} className="w-full sm:w-auto">
                 {updateProfile.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
@@ -297,7 +326,7 @@ export function ProfilePage() {
 
       {/* Appearance */}
       <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div>
             <h2 className="text-base font-semibold">Appearance</h2>
             <p className="text-xs text-[var(--text-secondary)]">
@@ -307,7 +336,7 @@ export function ProfilePage() {
           <div
             role="group"
             aria-label="Theme preference"
-            className="inline-flex rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1"
+            className="grid w-full grid-cols-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 sm:inline-flex sm:w-auto"
           >
             {THEME_OPTIONS.map(({ value, label, icon: Icon }) => {
               const active = theme === value;
@@ -317,7 +346,7 @@ export function ProfilePage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setTheme(value)}
-                  className={`pressable inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-3.5 text-xs font-medium transition-colors ${
+                  className={`pressable inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[9px] px-3.5 text-xs font-medium transition-colors ${
                     active
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

@@ -195,13 +195,14 @@ export function ReportsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           <Button
             type="button"
             variant="secondary"
             size="sm"
             onClick={handleDownloadCsv}
             disabled={!reportModel}
+            className="min-h-10"
           >
             <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
             CSV
@@ -212,6 +213,7 @@ export function ReportsPage() {
             size="sm"
             onClick={() => window.print()}
             disabled={!reportModel}
+            className="min-h-10"
           >
             <Printer className="h-4 w-4" aria-hidden="true" />
             Print
@@ -221,20 +223,27 @@ export function ReportsPage() {
             size="sm"
             onClick={() => void handleDownloadPdf()}
             disabled={!reportModel || exportingPdf}
+            className="min-h-10"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            {exportingPdf ? 'Building PDF…' : 'Download PDF'}
+            <span className="sm:hidden">{exportingPdf ? 'PDF…' : 'PDF'}</span>
+            <span className="hidden sm:inline">
+              {exportingPdf ? 'Building PDF…' : 'Download PDF'}
+            </span>
           </Button>
         </div>
       </div>
 
       {/* Controls Card (hidden on print) */}
       <Card className="no-print">
-        <CardContent className="space-y-4 p-5">
-          {/* Template Selector */}
+        <CardContent className="space-y-4 p-4 sm:p-5">
+          {/* Template Selector (Horizontal snap-swipe tray on mobile, grid on sm+) */}
           <div className="space-y-2">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">Report template</p>
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-[var(--text-secondary)]">Report template</p>
+              <span className="text-[11px] text-[var(--text-muted)] sm:hidden">Swipe templates →</span>
+            </div>
+            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
               {SYSTEM_FALLBACK_TEMPLATES.map((tpl) => {
                 const active = selectedType === tpl.report_type;
                 return (
@@ -242,7 +251,7 @@ export function ReportsPage() {
                     key={tpl.report_type}
                     type="button"
                     onClick={() => setSelectedType(tpl.report_type)}
-                    className={`pressable flex items-start gap-2.5 rounded-[12px] border p-3.5 text-left text-xs transition-colors ${
+                    className={`pressable flex w-[235px] shrink-0 snap-start items-start gap-2.5 rounded-[12px] border p-3.5 text-left text-xs transition-colors sm:w-auto ${
                       active
                         ? 'border-[var(--accent-primary)] bg-[var(--status-self-bg)]/70 text-[var(--text-primary)] shadow-[0_1px_3px_rgba(15,118,110,0.08)]'
                         : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/40'
@@ -273,7 +282,7 @@ export function ReportsPage() {
 
           {/* Date Range + Quick Presets */}
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-end sm:gap-3">
               <div className="space-y-1">
                 <label htmlFor="rep-start" className="block text-xs font-medium text-[var(--text-secondary)]">
                   From
@@ -283,7 +292,7 @@ export function ReportsPage() {
                   type="date"
                   value={rangeStart}
                   onChange={(e) => setRangeStart(e.target.value)}
-                  className="tabular-nums h-10 rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs font-medium text-[var(--text-primary)] transition-[border-color,box-shadow] focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none"
+                  className="tabular-nums h-11 w-full rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-sm font-medium text-[var(--text-primary)] transition-[border-color,box-shadow] focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none sm:h-10 sm:w-auto sm:px-3 sm:text-xs"
                 />
               </div>
               <div className="space-y-1">
@@ -295,7 +304,7 @@ export function ReportsPage() {
                   type="date"
                   value={rangeEnd}
                   onChange={(e) => setRangeEnd(e.target.value)}
-                  className="tabular-nums h-10 rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs font-medium text-[var(--text-primary)] transition-[border-color,box-shadow] focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none"
+                  className="tabular-nums h-11 w-full rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-sm font-medium text-[var(--text-primary)] transition-[border-color,box-shadow] focus:border-[var(--accent-primary)] focus:ring-[3px] focus:ring-[var(--focus-ring)] focus:outline-none sm:h-10 sm:w-auto sm:px-3 sm:text-xs"
                 />
               </div>
             </div>

@@ -27,15 +27,15 @@ export function AuthLayout({
   return (
     <div className="safe-top safe-bottom flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Top Minimal Utility Bar */}
-      <header className="sticky top-0 z-20 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-xs">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-8">
+      <header className="sticky top-0 z-20 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-3 px-4 sm:h-16 sm:px-8">
           <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold">
             <BrandMark className="h-8 w-8" />
             <span>OJT Flow</span>
           </Link>
 
           <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full bg-[var(--status-self-bg)] px-3 py-1 text-xs font-medium text-[var(--status-self-fg)] sm:inline-flex">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--status-self-fg)] sm:px-3 sm:text-xs">
               <Lock className="h-3 w-3" aria-hidden="true" />
               Private by default
             </span>
@@ -55,8 +55,8 @@ export function AuthLayout({
         </div>
       </header>
 
-      {/* Split-Screen Auth Layout (matches Stitch Reference) */}
-      <main className="mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-12">
+      {/* Split-Screen Auth Layout (Top-aligned on phone for keyboard comfort, centered on desktop) */}
+      <main className="mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 content-start gap-8 px-4 py-5 sm:px-8 sm:py-8 lg:grid-cols-12 lg:content-center lg:items-center lg:gap-10 lg:py-10">
         {/* Left 5 cols: Value Summary (desktop & tablet prominence) */}
         <section className="animate-hero-in hidden space-y-6 lg:col-span-5 lg:block">
           <div className="space-y-3">
@@ -103,7 +103,7 @@ export function AuthLayout({
         {/* Right 7 cols: Auth Card */}
         <section className="animate-hero-delay-1 lg:col-span-7">
           <Card className="mx-auto w-full max-w-[520px] rounded-[16px]">
-            <CardContent className="space-y-5 p-6 sm:p-8">
+            <CardContent className="space-y-5 p-5 sm:p-8">
               {/* Segmented Tab Switcher for Sign in / Create account */}
               {activeTab && (
                 <div

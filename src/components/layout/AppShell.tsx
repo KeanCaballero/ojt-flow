@@ -14,7 +14,7 @@ import {
   Sun,
   User,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
@@ -120,11 +120,17 @@ function PlacementSwitcher({
           )}
         </div>
 
-        <div className="mt-4 border-t border-[var(--border-hairline)] pt-4">
+        <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-2">
           <Button asChild className="w-full" onClick={() => setOpen(false)}>
             <Link to="/app/placements/new">
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add New Placement
+              Add Placement
+            </Link>
+          </Button>
+          <Button variant="secondary" asChild className="w-full" onClick={() => setOpen(false)}>
+            <Link to="/app/org">
+              <Building2 className="h-4 w-4" aria-hidden="true" />
+              Organization Hub
             </Link>
           </Button>
         </div>
@@ -139,6 +145,11 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const { data: placements = [] } = usePlacements();
   const setPrimary = useSetPrimaryPlacement();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Snap scroll cleanly to top on mobile & desktop SPA route changes
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [location.pathname]);
 
   const activePlacement =
     placements.find((p) => p.is_primary && p.status !== 'archived') ??
@@ -245,8 +256,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Context Bar */}
-        <header className="safe-top sticky top-0 z-20 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95 backdrop-blur-xs">
-          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-4 sm:px-6">
+        <header className="safe-top sticky top-0 z-20 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
+          <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-4 sm:h-16 sm:px-6">
             <div className="flex min-w-0 items-center gap-2.5">
               <Link to="/app" className="inline-flex items-center md:hidden">
                 <BrandMark className="h-7 w-7" />
@@ -291,19 +302,19 @@ export function AppShell({ children }: { children?: ReactNode }) {
         <OfflineStatusBar />
 
         {/* Route Content */}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-6 sm:px-6 md:pb-12">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-3.5 pb-24 pt-4 sm:px-6 sm:pt-6 md:pb-12">
           <div key={location.pathname} className="animate-page-in">
             {children ?? <Outlet />}
           </div>
         </main>
       </div>
 
-      {/* Mobile Fixed 5-Tab Bottom Nav */}
+      {/* Mobile Fixed 5-Tab Bottom Nav (Frosted iOS/Android App Bar) */}
       <nav
         aria-label="Mobile navigation"
-        className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-xs md:hidden"
+        className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 shadow-[0_-6px_22px_-8px_rgba(0,0,0,0.08)] backdrop-blur-md md:hidden"
       >
-        <div className="grid grid-cols-5 px-1 py-1">
+        <div className="grid grid-cols-5 px-1.5 py-1.5">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -311,8 +322,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  'pressable flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-[10px] text-[11px] font-medium transition-colors',
-                  isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]',
+                  'pressable flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[11px] font-medium transition-colors',
+                  isActive ? 'text-[var(--accent-primary)] font-semibold' : 'text-[var(--text-secondary)]',
                 )
               }
             >
@@ -320,11 +331,11 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 <>
                   <span
                     className={cn(
-                      'inline-flex h-7 w-11 items-center justify-center rounded-full transition-colors',
-                      isActive && 'bg-[var(--status-self-bg)]',
+                      'inline-flex h-7 w-12 items-center justify-center rounded-full transition-[background-color,transform] duration-200 ease-[var(--ease-out)]',
+                      isActive ? 'scale-100 bg-[var(--status-self-bg)]' : 'scale-95',
                     )}
                   >
-                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                    <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
                   </span>
                   <span>{label}</span>
                 </>

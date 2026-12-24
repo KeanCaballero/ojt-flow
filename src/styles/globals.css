@@ -20,9 +20,18 @@
     color: var(--text-primary);
     font-family: var(--font-sans);
     overflow-x: clip;
+    overscroll-behavior-y: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
+  }
+
+  button,
+  a,
+  [role="button"],
+  [role="tab"] {
+    touch-action: manipulation;
   }
 
   button:not(:disabled),
@@ -34,6 +43,15 @@
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
   }
+}
+
+/* Hide scrollbars cleanly for mobile horizontal snap trays */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .tabular-nums {
