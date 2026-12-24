@@ -43,8 +43,8 @@ export function CompletionSimulatorModal({
           What-If Completion Simulator
         </DialogTitle>
         <DialogDescription>
-          Explore how adding weekend shifts or adjusting daily hours changes your graduation ETA
-          (still skipping Philippine holidays).
+          Explore how adding weekend shifts or adjusting daily hours changes your expected
+          completion date (still skipping Philippine holidays).
         </DialogDescription>
 
         <div className="mt-4 space-y-4">
@@ -100,14 +100,14 @@ export function CompletionSimulatorModal({
           <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
             <div className="flex items-center justify-between gap-2 text-xs">
               <div>
-                <p className="text-[var(--text-secondary)]">Current ETA</p>
+                <p className="text-[var(--text-secondary)]">Current Completion</p>
                 <p className="tabular-nums mt-0.5 text-sm font-semibold">
                   {baselineDate ?? '—'}
                 </p>
               </div>
               <ArrowRight className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
               <div className="text-right">
-                <p className="text-[var(--text-secondary)]">Simulated ETA</p>
+                <p className="text-[var(--text-secondary)]">Projected Completion</p>
                 <p className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--accent-primary)]">
                   {simulated.status === 'completed'
                     ? 'Completed!'

@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculatePlacementAttendance,
+  forecastCompletion,
+  localDateTimeToUtcIso,
   type AttendanceAdjustmentInput,
   type PlacementPolicyInput,
   type RawAttendanceEvent,
   type SupervisorApprovalInput,
   type AttendanceScheduleInput,
-} from '../../shared/domain/attendance';
+} from '../../shared/domain';
 import {
   buildAttendanceCsv,
   buildReportModel,
@@ -384,5 +386,119 @@ describe('M5 Report Builder & Excel-Safe CSV Engine', () => {
     expect(csv).toContain('2026-03-09');
     expect(csv).toContain('08:00 AM');
     expect(csv).toContain('05:00 PM');
+  });
+
+  it('QA Regression: preserves all 4 sessions (including an open 4th session) without erasing prior Time Outs', () => {
+    const placement = makePlacement({ startDate: '2026-12-01' });
+    const rawEvents = [
+      makeEvent('time_in', '2026-12-25T00:11:00+08:00'),
+      makeEvent('time_out', '2026-12-25T00:18:00+08:00'),
+      makeEvent('time_in', '2026-12-25T00:19:00+08:00'),
+      makeEvent('time_out', '2026-12-25T00:38:00+08:00'),
+      makeEvent('time_in', '2026-12-25T00:39:00+08:00'),
+      makeEvent('time_out', '2026-12-25T00:43:00+08:00'),
+      // 4th active session still open!
+      makeEvent('time_in', '2026-12-25T00:48:00+08:00'),
+    ];
+
+    const summary = calculatePlacementAttendance({
+      placement,
+      schedules: [makeSchedule()],
+      rawEvents,
+      adjustments: [],
+      approvals: [],
+      holidays: [{ holidayDate: '2026-12-25', name: 'Christmas Day', holidayType: 'regular' }],
+      rangeStart: '2026-12-25',
+      rangeEnd: '2026-12-25',
+      nowIso: '2026-12-25T00:50:00+08:00',
+    });
+
+    const model = buildReportModel({
+      reportType: 'dtr_csc48',
+      headerTitle: 'DAILY TIME RECORD (OJT)',
+      rangeStart: '2026-12-25',
+      rangeEnd: '2026-12-25',
+      intern: { fullName: 'Maya Santos', schoolName: null, courseProgram: null, studentIdNumber: null },
+      placementMeta: {
+        companyName: 'NexusLabs PH',
+        title: 'Intern',
+        department: null,
+        supervisorName: null,
+        supervisorTitle: null,
+        isOrganizationMode: false,
+        timezone: 'Asia/Manila',
+        requiredHours: 486,
+      },
+      summary,
+      journalEntries: [],
+      options: {
+        showSchoolInfo: false,
+        showStudentId: false,
+        showBreakColumns: true,
+        showLateUndertime: true,
+        showAuditFootnotes: true,
+        includePrivateEntries: false,
+      },
+    });
+
+    const row = model.dtrRows[0]!;
+    expect(row.sessionCount).toBe(4);
+    expect(row.hasOpenSession).toBe(true);
+    expect(row.sessionsDetail).toEqual([
+      '12:11 AM – 12:18 AM',
+      '12:19 AM – 12:38 AM',
+      '12:39 AM – 12:43 AM',
+      '12:48 AM – Active',
+    ]);
+    // Prior closed Time Out (12:43 AM) must NOT vanish into "—" when a 4th session opens!
+    expect(row.pmOut).toBe('12:43 AM');
+    expect(row.lastOut).toBe('Active');
+    expect(row.contextLabel).toBe('Holiday work · Christmas Day');
+    expect(row.notes).toContain('4 sessions');
+    expect(row.notes).toContain('Active shift');
+
+    const csv = buildAttendanceCsv(model);
+    expect(csv).toContain('12:19 AM – 12:38 AM');
+    expect(csv).toContain('12:48 AM – Active');
+  });
+
+  it('QA Regression: normalizes Sunday (0 or 7) in workDays and converts local Asia/Manila time accurately', () => {
+    const placement = makePlacement({ startDate: '2026-12-01' });
+    const sundaySchedule: AttendanceScheduleInput = {
+      ...makeSchedule(),
+      workDays: [0, 1, 2, 3, 4, 5], // 0 = Sunday (as saved by Onboarding & PlacementForm)
+    };
+    // 2026-12-20 is a Sunday; logging in at 08:20 AM should register 20m late (grace 5m)
+    const summary = calculatePlacementAttendance({
+      placement,
+      schedules: [sundaySchedule],
+      rawEvents: [
+        makeEvent('time_in', '2026-12-20T08:20:00+08:00'),
+        makeEvent('time_out', '2026-12-20T17:00:00+08:00'),
+      ],
+      adjustments: [],
+      approvals: [],
+      holidays: [],
+      rangeStart: '2026-12-20',
+      rangeEnd: '2026-12-20',
+      nowIso: '2026-12-20T18:00:00+08:00',
+    });
+
+    expect(summary.daysByDate['2026-12-20']?.isScheduledWorkday).toBe(true);
+    expect(summary.daysByDate['2026-12-20']?.lateMinutes).toBe(20);
+
+    const fc = forecastCompletion({
+      requiredHours: 8,
+      progressCreditedMinutes: 0,
+      schedules: [sundaySchedule],
+      holidays: [],
+      fromDate: '2026-12-20', // Sunday
+    });
+    expect(fc.estimatedCompletionDate).toBe('2026-12-20');
+
+    // Timezone-exact conversion regardless of browser OS timezone
+    expect(localDateTimeToUtcIso('2026-12-24', '17:00', 'Asia/Manila')).toBe(
+      '2026-12-24T09:00:00.000Z',
+    );
   });
 });

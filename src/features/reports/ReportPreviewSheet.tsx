@@ -115,10 +115,7 @@ export function ReportPreviewSheet({ model }: ReportPreviewSheetProps) {
                     <th className="px-2 py-2 font-semibold">PM Out</th>
                   </>
                 ) : (
-                  <>
-                    <th className="px-2 py-2 font-semibold">First In</th>
-                    <th className="px-2 py-2 font-semibold">Last Out</th>
-                  </>
+                  <th className="px-2 py-2 font-semibold">Sessions</th>
                 )}
                 {model.options.showBreakColumns && <th className="px-2 py-2 font-semibold">Break</th>}
                 <th className="px-2 py-2 font-semibold">Credited</th>
@@ -137,7 +134,7 @@ export function ReportPreviewSheet({ model }: ReportPreviewSheetProps) {
                 </tr>
               ) : (
                 model.dtrRows.map((row) => (
-                  <tr key={row.businessDate} className="tabular-nums">
+                  <tr key={row.businessDate} className="tabular-nums align-top">
                     <td className="whitespace-nowrap px-2 py-1.5 font-medium">{row.businessDate}</td>
                     <td className="px-2 py-1.5 text-slate-600">{row.weekdayShort}</td>
                     {model.reportType === 'dtr_csc48' ? (
@@ -145,13 +142,33 @@ export function ReportPreviewSheet({ model }: ReportPreviewSheetProps) {
                         <td className="whitespace-nowrap px-2 py-1.5">{row.amIn}</td>
                         <td className="whitespace-nowrap px-2 py-1.5">{row.amOut}</td>
                         <td className="whitespace-nowrap px-2 py-1.5">{row.pmIn}</td>
-                        <td className="whitespace-nowrap px-2 py-1.5">{row.pmOut}</td>
+                        <td className="whitespace-nowrap px-2 py-1.5">
+                          <span>{row.pmOut}</span>
+                          {(row.sessionCount > 2 || row.hasOpenSession) && (
+                            <span className="mt-0.5 block whitespace-normal text-[10px] leading-snug text-teal-700">
+                              {row.sessionCount > 2
+                                ? `${row.sessionCount} sessions: ${row.sessionsDetail.join(', ')}`
+                                : row.hasOpenSession
+                                  ? `Active: ${row.sessionsDetail[row.sessionsDetail.length - 1]}`
+                                  : ''}
+                            </span>
+                          )}
+                        </td>
                       </>
                     ) : (
-                      <>
-                        <td className="whitespace-nowrap px-2 py-1.5">{row.firstIn}</td>
-                        <td className="whitespace-nowrap px-2 py-1.5">{row.lastOut}</td>
-                      </>
+                      <td className="px-2 py-1.5">
+                        {row.sessionsDetail.length === 0 ? (
+                          <span className="text-slate-400">—</span>
+                        ) : (
+                          <div className="space-y-0.5">
+                            {row.sessionsDetail.map((seg, i) => (
+                              <div key={i} className="whitespace-nowrap">
+                                {seg}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </td>
                     )}
                     {model.options.showBreakColumns && (
                       <td className="px-2 py-1.5">{row.breakMinutes}m</td>
@@ -164,8 +181,13 @@ export function ReportPreviewSheet({ model }: ReportPreviewSheetProps) {
                         {row.lateMinutes}m / {row.undertimeMinutes}m
                       </td>
                     )}
-                    <td className="capitalize px-2 py-1.5 text-slate-700">
-                      {row.status.replace('_', ' ')}
+                    <td className="px-2 py-1.5 text-slate-700">
+                      <span className="capitalize">{row.status.replace('_', ' ')}</span>
+                      {row.contextLabel && (
+                        <span className="mt-0.5 block text-[10px] leading-tight text-slate-500">
+                          {row.contextLabel}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))

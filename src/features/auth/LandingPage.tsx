@@ -237,7 +237,7 @@ function InteractiveWorkspaceShowcase() {
                 <span className="text-sm font-normal text-[var(--text-secondary)]">/ 486h</span>
               </p>
               <p className="tabular-nums text-xs text-[var(--text-secondary)]">
-                {Math.max(0, 486 - baseHours).toFixed(1)}h remaining · Est. Feb 18
+                {Math.max(0, 486 - baseHours).toFixed(1)}h remaining · Expected completion: Feb 18
               </p>
             </div>
 
@@ -498,7 +498,7 @@ export function LandingPage() {
               <span>486h / 500h / 600h presets</span>
               <span>Asia/Manila (UTC+8)</span>
               <span>CSC Form 48 PDF &amp; CSV</span>
-              <span>PH Holiday-aware ETA</span>
+              <span>PH Holiday-aware forecast</span>
             </div>
           </div>
         </section>

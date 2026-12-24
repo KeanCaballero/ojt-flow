@@ -2,6 +2,7 @@ import {
   calculatePlacementAttendance,
   formatLocalTimeShort,
   formatMinutesShort,
+  localDateTimeToUtcIso,
   type AdjustmentType,
   type AttendanceAdjustmentInput,
   type DaySummary,
@@ -45,13 +46,28 @@ const EVENT_LABELS: Record<EventType, string> = {
   time_out: 'Time Out',
 };
 
-function buildIsoForLocalDateTime(dateStr: string, timeHHMM: string): string | null {
-  if (!dateStr || !timeHHMM) return null;
-  // Construct Asia/Manila (+08:00) or local ISO timestamp cleanly
-  const candidate = new Date(`${dateStr}T${timeHHMM}:00`);
-  if (Number.isNaN(candidate.getTime())) return null;
-  return candidate.toISOString();
-}
+const QUICK_REASONS: Record<AdjustmentType, readonly string[]> = {
+  add_missing_event: [
+    'Forgot to tap Time Out before leaving',
+    'Make-up hours for emergency absence',
+    'Offline / phone battery died during shift',
+  ],
+  override_timestamp: [
+    'Logged slightly late due to connection issue',
+    'Make-up / adjusted shift schedule',
+    'Corrected accidental early or late punch',
+  ],
+  void_duplicate_event: [
+    'Accidental tap outside scheduled shift',
+    'Duplicate punch recorded by mistake',
+    'Logged wrong shift — voiding entry',
+  ],
+  override_break_minutes: [
+    'Skipped lunch break to make up missed hours',
+    'Shortened break approved by supervisor',
+    'Extended emergency break deduction',
+  ],
+};
 
 export function SelfAdjustmentModal({
   open,
@@ -80,8 +96,8 @@ export function SelfAdjustmentModal({
   const mutation = useCreatePersonalAdjustmentMutation(placement.id);
 
   const candidateAdjustedIso = useMemo(
-    () => buildIsoForLocalDateTime(dateInput, timeInput),
-    [dateInput, timeInput],
+    () => localDateTimeToUtcIso(dateInput, timeInput, placement.timezone),
+    [dateInput, timeInput, placement.timezone],
   );
 
   // Live "Before -> After" deterministic recalculation preview (Q3)
@@ -185,12 +201,14 @@ export function SelfAdjustmentModal({
               onChange={(e) => setAdjustmentType(e.target.value as AdjustmentType)}
               className="h-11 w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)]"
             >
-              <option value="add_missing_event">Add missing punch (e.g., forgot Time Out)</option>
+              <option value="add_missing_event">
+                Add missing / make-up punch (e.g., forgot Time Out or emergency offset)
+              </option>
               <option value="override_timestamp" disabled={day.rawEvents.length === 0}>
                 Override punch timestamp
               </option>
               <option value="void_duplicate_event" disabled={day.rawEvents.length === 0}>
-                Void duplicate / erroneous punch
+                Void accidental / duplicate punch
               </option>
               <option value="override_break_minutes">Override break duration (minutes)</option>
             </select>
@@ -313,7 +331,7 @@ export function SelfAdjustmentModal({
             </div>
           </div>
 
-          {/* Mandatory reason (>=10 chars) */}
+          {/* Mandatory reason (>=10 chars) + 1-tap quick reasons */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label htmlFor="adj-reason" className="text-xs font-medium text-[var(--text-secondary)]">
@@ -323,13 +341,25 @@ export function SelfAdjustmentModal({
                 {reason.trim().length}/10+
               </span>
             </div>
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_REASONS[adjustmentType].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setReason(preset)}
+                  className="pressable rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/40 hover:text-[var(--text-primary)]"
+                >
+                  + {preset}
+                </button>
+              ))}
+            </div>
             <textarea
               id="adj-reason"
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Explain why this adjustment is needed (e.g., Forgot to tap Time Out before commuting home)"
-              className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              placeholder="Explain why this adjustment is needed (or tap a quick reason above)"
+              className="w-full rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
               required
             />
           </div>
