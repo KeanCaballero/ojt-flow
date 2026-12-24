@@ -25,6 +25,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/Sheet';
 import { useTheme } from '@/components/ui/ThemeProvider';
+import { NotificationsBell } from '@/features/notifications/NotificationsBell';
 import { OfflineStatusBar } from '@/features/offline/OfflineStatusBar';
 import { usePlacements, useSetPrimaryPlacement } from '@/features/placements/api';
 import type { PlacementWithSchedule } from '@/features/placements/types';
@@ -241,6 +242,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               >
                 {activePlacement?.organization_id ? 'Org Mode' : 'Personal Mode'}
               </Link>
+              <NotificationsBell />
               <Button
                 variant="ghost"
                 size="icon"
