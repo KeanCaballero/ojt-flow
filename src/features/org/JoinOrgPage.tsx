@@ -1,5 +1,5 @@
 import { AlertTriangle, Building2, CheckCircle2, Link2, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -18,6 +18,7 @@ export function JoinOrgPage() {
     (p) => p.organization_id === null && p.status === 'active',
   );
 
+  const [modeTouched, setModeTouched] = useState(false);
   const [placementMode, setPlacementMode] = useState<'link_existing' | 'create_new'>(
     personalPlacements.length > 0 ? 'link_existing' : 'create_new',
   );
@@ -27,6 +28,14 @@ export function JoinOrgPage() {
   const [newTitle, setNewTitle] = useState('OJT Intern');
   const [newRequiredHours, setNewRequiredHours] = useState('486');
   const [submitErr, setSubmitErr] = useState<string | null>(null);
+
+  const firstPersonalId = personalPlacements[0]?.id ?? '';
+  useEffect(() => {
+    if (!modeTouched && firstPersonalId) {
+      setPlacementMode('link_existing');
+      setSelectedPlacementId((prev) => prev || firstPersonalId);
+    }
+  }, [modeTouched, firstPersonalId]);
 
   const handleAccept = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +75,7 @@ export function JoinOrgPage() {
           </div>
 
           {isLoading ? (
-            <div className="h-32 rounded-[10px] bg-[var(--bg-subtle)]" />
+            <div className="skeleton-shimmer h-32 rounded-[10px] bg-[var(--bg-subtle)]" />
           ) : error || !preview ? (
             <div className="space-y-3">
               <div className="flex items-start gap-2 rounded-[10px] bg-[var(--status-flagged-bg)] p-3 text-xs text-[var(--status-flagged-fg)]">
@@ -116,7 +125,10 @@ export function JoinOrgPage() {
                         type="radio"
                         name="placementMode"
                         checked={placementMode === 'link_existing'}
-                        onChange={() => setPlacementMode('link_existing')}
+                        onChange={() => {
+                          setModeTouched(true);
+                          setPlacementMode('link_existing');
+                        }}
                         className="mt-0.5 accent-[var(--accent-primary)]"
                       />
                       <div className="space-y-1.5">
@@ -150,7 +162,10 @@ export function JoinOrgPage() {
                       type="radio"
                       name="placementMode"
                       checked={placementMode === 'create_new'}
-                      onChange={() => setPlacementMode('create_new')}
+                      onChange={() => {
+                        setModeTouched(true);
+                        setPlacementMode('create_new');
+                      }}
                       className="mt-0.5 accent-[var(--accent-primary)]"
                     />
                     <div className="w-full space-y-2">

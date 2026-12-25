@@ -383,11 +383,13 @@ export function AuditTimelineDrawer({
       )}
       {!isPersonal && placement.organizationId && (
         <CorrectionRequestModal
+          key={day.businessDate}
           open={correctionOpen}
           onOpenChange={setCorrectionOpen}
           day={day}
           placementId={placement.id}
           organizationId={placement.organizationId}
+          timezone={placement.timezone}
         />
       )}
     </>

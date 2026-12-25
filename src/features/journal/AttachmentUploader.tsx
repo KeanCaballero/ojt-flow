@@ -132,6 +132,19 @@ export function AttachmentUploader({
     }
   };
 
+  const handleDelete = async (attachment: AccomplishmentAttachmentRow) => {
+    setStatusMsg(null);
+    try {
+      await deleteMutation.mutateAsync(attachment);
+      setStatusMsg({ kind: 'ok', text: 'Attachment removed.' });
+    } catch (err) {
+      setStatusMsg({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Unable to delete attachment.',
+      });
+    }
+  };
+
   return (
     <div className="space-y-2.5 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -167,7 +180,7 @@ export function AttachmentUploader({
                   key={att.id}
                   attachment={att}
                   deleting={deleteMutation.isPending}
-                  onDelete={() => void deleteMutation.mutateAsync(att)}
+                  onDelete={() => void handleDelete(att)}
                 />
               ))}
             </ul>

@@ -150,7 +150,7 @@ export function useCompleteOnboarding() {
           start_date: payload.placement.startDate,
           expected_end_date: payload.placement.expectedEndDate || null,
           timezone: payload.placement.timezone,
-          is_primary: true,
+          is_primary: false,
         })
         .select('id')
         .single();
@@ -172,6 +172,11 @@ export function useCompleteOnboarding() {
         rounding_minutes: payload.schedule.roundingMinutes,
       });
       if (schedErr) throw schedErr;
+
+      const { error: rpcErr } = await supabase.rpc('set_primary_placement', {
+        p_placement_id: createdPlacement.id,
+      });
+      if (rpcErr) throw rpcErr;
 
       return createdPlacement.id;
     },

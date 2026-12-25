@@ -1,5 +1,8 @@
 import {
   correctionRequestCreateSchema,
+  DEFAULT_TIMEZONE,
+  formatLocalTimeShort,
+  localDateTimeToUtcIso,
   type AdjustmentType,
   type DaySummary,
   type EventType,
@@ -23,35 +26,46 @@ export function CorrectionRequestModal({
   day,
   placementId,
   organizationId,
+  timezone = DEFAULT_TIMEZONE,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   day: DaySummary;
   placementId: string;
   organizationId: string;
+  timezone?: string;
 }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [requestedType, setRequestedType] = useState<AdjustmentType>('add_missing_event');
+  const [targetEventId, setTargetEventId] = useState<string>(day.rawEvents[0]?.id ?? '');
   const [effectiveEventType, setEffectiveEventType] = useState<EventType>('time_out');
   const [timeInput, setTimeInput] = useState('17:00');
   const [reason, setReason] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const needsTarget =
+    requestedType === 'override_timestamp' || requestedType === 'void_duplicate_event';
+  const needsTime =
+    requestedType === 'add_missing_event' || requestedType === 'override_timestamp';
+
   const mutation = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error('Sign in required.');
-      const adjustedTimestamp = new Date(`${day.businessDate}T${timeInput}:00`).toISOString();
+      if (needsTarget && !targetEventId) {
+        throw new Error('Select which punch to adjust.');
+      }
+      const adjustedTimestamp = needsTime
+        ? localDateTimeToUtcIso(day.businessDate, timeInput, timezone)
+        : null;
       const parsed = correctionRequestCreateSchema.safeParse({
         placementId,
         organizationId,
         businessDate: day.businessDate,
         requestedType,
+        targetEventId: needsTarget ? targetEventId : null,
         effectiveEventType: requestedType === 'add_missing_event' ? effectiveEventType : null,
-        adjustedTimestamp:
-          requestedType === 'add_missing_event' || requestedType === 'override_timestamp'
-            ? adjustedTimestamp
-            : null,
+        adjustedTimestamp,
         reason: reason.trim(),
       });
       if (!parsed.success) {
@@ -64,6 +78,7 @@ export function CorrectionRequestModal({
         user_id: user.id,
         organization_id: organizationId,
         business_date: day.businessDate,
+        target_event_id: parsed.data.targetEventId ?? null,
         requested_type: requestedType,
         requested_payload: {
           effective_event_type: parsed.data.effectiveEventType,
@@ -116,37 +131,71 @@ export function CorrectionRequestModal({
             </select>
           </div>
 
-          {requestedType === 'add_missing_event' && (
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="space-y-1">
-                <label htmlFor="corr-ev" className="block text-xs text-[var(--text-secondary)]">
-                  Punch type
-                </label>
+          {needsTarget && (
+            <div className="space-y-1">
+              <label htmlFor="corr-target" className="block text-xs text-[var(--text-secondary)]">
+                Target punch
+              </label>
+              {day.rawEvents.length === 0 ? (
+                <p className="rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                  No raw punches recorded for this date.
+                </p>
+              ) : (
                 <select
-                  id="corr-ev"
-                  value={effectiveEventType}
-                  onChange={(e) => setEffectiveEventType(e.target.value as EventType)}
-                  className="h-10 w-full rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs"
-                >
-                  <option value="time_out">Time Out</option>
-                  <option value="time_in">Time In</option>
-                  <option value="break_in">Start Break</option>
-                  <option value="break_out">Resume Shift</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label htmlFor="corr-time" className="block text-xs text-[var(--text-secondary)]">
-                  Time
-                </label>
-                <Input
-                  id="corr-time"
-                  type="time"
-                  value={timeInput}
-                  onChange={(e) => setTimeInput(e.target.value)}
-                  className="h-10 text-xs"
+                  id="corr-target"
+                  value={targetEventId}
+                  onChange={(e) => setTargetEventId(e.target.value)}
+                  className="h-10 w-full rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs"
                   required
-                />
-              </div>
+                >
+                  {day.rawEvents.map((ev) => (
+                    <option key={ev.id} value={ev.id}>
+                      {ev.eventType.replace('_', ' ')} •{' '}
+                      {formatLocalTimeShort(ev.clientRecordedAt, timezone)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+
+          {(requestedType === 'add_missing_event' || needsTime) && (
+            <div
+              className={`grid gap-2.5 ${requestedType === 'add_missing_event' ? 'grid-cols-2' : 'grid-cols-1'}`}
+            >
+              {requestedType === 'add_missing_event' && (
+                <div className="space-y-1">
+                  <label htmlFor="corr-ev" className="block text-xs text-[var(--text-secondary)]">
+                    Punch type
+                  </label>
+                  <select
+                    id="corr-ev"
+                    value={effectiveEventType}
+                    onChange={(e) => setEffectiveEventType(e.target.value as EventType)}
+                    className="h-10 w-full rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs"
+                  >
+                    <option value="time_out">Time Out</option>
+                    <option value="time_in">Time In</option>
+                    <option value="break_in">Start Break</option>
+                    <option value="break_out">Resume Shift</option>
+                  </select>
+                </div>
+              )}
+              {needsTime && (
+                <div className="space-y-1">
+                  <label htmlFor="corr-time" className="block text-xs text-[var(--text-secondary)]">
+                    Time
+                  </label>
+                  <Input
+                    id="corr-time"
+                    type="time"
+                    value={timeInput}
+                    onChange={(e) => setTimeInput(e.target.value)}
+                    className="h-10 text-xs"
+                    required
+                  />
+                </div>
+              )}
             </div>
           )}
 
@@ -175,7 +224,12 @@ export function CorrectionRequestModal({
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={mutation.isPending || reason.trim().length < 10}>
+            <Button
+              type="submit"
+              disabled={
+                mutation.isPending || reason.trim().length < 10 || (needsTarget && !targetEventId)
+              }
+            >
               {mutation.isPending ? 'Submitting…' : 'Submit Request'}
             </Button>
           </div>
