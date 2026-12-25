@@ -1,3 +1,4 @@
+import { DEFAULT_TIMEZONE, toLocalDateString } from '@shared/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, ClipboardCheck, Flag, XCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -90,7 +91,10 @@ export function SupervisorQueuePanel({
       decision: 'approved' | 'flagged';
       comment?: string;
     }) => {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = toLocalDateString(
+        new Date().toISOString(),
+        input.placement.timezone || DEFAULT_TIMEZONE,
+      );
       const supabase = getSupabaseClient();
       const { data, error } = await supabase.functions.invoke<{ error?: string }>(
         'supervisor-review-action',

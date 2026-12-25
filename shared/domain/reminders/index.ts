@@ -59,7 +59,10 @@ export function evaluateDueReminders(input: ReminderEvaluationInput): DueReminde
   const { prefs } = input;
   if (!prefs.enabled) return [];
   if (prefs.silenceOnHolidays && input.isHoliday) return [];
-  if (!input.workingDays.includes(input.dayOfWeekIso)) return [];
+  const isScheduledDay =
+    input.workingDays.includes(input.dayOfWeekIso) ||
+    (input.dayOfWeekIso === 7 && input.workingDays.includes(0));
+  if (!isScheduledDay) return [];
 
   const due: DueReminder[] = [];
   const startMin = parseHmToMinutes(input.scheduledStartTime);
@@ -124,6 +127,7 @@ export function evaluateDueReminders(input: ReminderEvaluationInput): DueReminde
 }
 
 const ISO_TO_ICS_BYDAY: Record<number, string> = {
+  0: 'SU',
   1: 'MO',
   2: 'TU',
   3: 'WE',
@@ -161,9 +165,13 @@ export function buildOjtScheduleIcs(params: {
   timezone: string;
   leadMinutes?: number;
 }): string {
-  const byDays = params.workingDays
-    .map((d) => ISO_TO_ICS_BYDAY[d])
-    .filter((d): d is string => Boolean(d));
+  const byDays = Array.from(
+    new Set(
+      params.workingDays
+        .map((d) => ISO_TO_ICS_BYDAY[d])
+        .filter((d): d is string => Boolean(d)),
+    ),
+  );
   const byDayRule = byDays.length > 0 ? byDays.join(',') : 'MO,TU,WE,TH,FR';
   const startCompact = formatDateCompact(params.startDate);
   const dtStart = `${startCompact}T${formatHmCompact(params.scheduledStartTime)}`;

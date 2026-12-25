@@ -122,4 +122,34 @@ describe('M12 Smart Reminders & .ics Calendar Export', () => {
     expect(ics).toContain('Target OJT Completion — NexusLabs PH');
     expect(ics).toContain('END:VCALENDAR');
   });
+
+  it('treats Sunday encoded as 0 identically to ISO 7 for reminders and .ics BYDAY export', () => {
+    const dueOnSunday = evaluateDueReminders({
+      prefs: DEFAULT_REMINDER_PREFERENCES,
+      nowLocalMinutes: 7 * 60 + 55,
+      dayOfWeekIso: 7,
+      workingDays: [0, 1, 2, 3, 4],
+      isHoliday: false,
+      scheduledStartTime: '08:00',
+      scheduledEndTime: '17:00',
+      shiftStatus: 'idle',
+      hasTodayJournal: false,
+      firedKeys: new Set(),
+      todayLocalDate: '2026-12-27',
+    });
+    expect(dueOnSunday.map((r) => r.kind)).toEqual(['time_in']);
+
+    const ics = buildOjtScheduleIcs({
+      companyName: 'Hospital PH',
+      roleTitle: 'Nursing Intern',
+      startDate: '2026-12-01',
+      expectedEndDate: '2027-02-18',
+      scheduledStartTime: '08:00',
+      scheduledEndTime: '17:00',
+      workingDays: [0, 1, 2, 3, 4, 7],
+      timezone: 'Asia/Manila',
+      leadMinutes: 10,
+    });
+    expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=SU,MO,TU,WE,TH;UNTIL=20270218T235959Z');
+  });
 });

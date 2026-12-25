@@ -73,7 +73,7 @@ Deno.serve(async (req: Request) => {
   // Return read-only payload cleanly even if view_count increment is skipped.
   const { data: placement } = await admin
     .from('ojt_placements')
-    .select('id, user_id, organization_id, company_name, title, department, required_hours, start_date, timezone, linked_to_org_at, include_pre_org_in_approved')
+    .select('id, user_id, organization_id, org_detached_at, company_name, title, department, required_hours, start_date, timezone, linked_to_org_at, include_pre_org_in_approved')
     .eq('id', link.placement_id)
     .maybeSingle();
 

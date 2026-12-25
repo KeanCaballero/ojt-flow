@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuth } from '@/app/auth-context';
 import { Button } from '@/components/ui/Button';
 import {
@@ -45,13 +46,17 @@ export function NotificationsBell() {
   const markReadMutation = useMutation({
     mutationFn: async (id: string) => {
       const supabase = getSupabaseClient();
-      await supabase
+      const { error } = await supabase
         .from('notifications')
         .update({ read_at: new Date().toISOString() })
         .eq('id', id);
+      if (error) throw new Error(error.message);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['notifications', user?.id] });
+    },
+    onError: () => {
+      toast.error('Could not update notification status.');
     },
   });
 
@@ -59,14 +64,18 @@ export function NotificationsBell() {
     mutationFn: async () => {
       if (!user) return;
       const supabase = getSupabaseClient();
-      await supabase
+      const { error } = await supabase
         .from('notifications')
         .update({ read_at: new Date().toISOString() })
         .eq('user_id', user.id)
         .is('read_at', null);
+      if (error) throw new Error(error.message);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['notifications', user?.id] });
+    },
+    onError: () => {
+      toast.error('Could not mark notifications as read.');
     },
   });
 

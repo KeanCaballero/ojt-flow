@@ -1,5 +1,5 @@
 import { simulateCompletion, type ForecastInput } from '@shared/domain';
-import { ArrowRight, Calculator } from 'lucide-react';
+import { ArrowRight, Calculator, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import {
@@ -8,6 +8,25 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/Dialog';
+
+function formatFriendlyDate(iso: string | null): string {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso ?? '—';
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+function diffDaysBetween(aIso: string | null, bIso: string | null): number | null {
+  if (!aIso || !bIso || !/^\d{4}-\d{2}-\d{2}$/.test(aIso) || !/^\d{4}-\d{2}-\d{2}$/.test(bIso)) {
+    return null;
+  }
+  return Math.round((Date.parse(`${aIso}T00:00:00Z`) - Date.parse(`${bIso}T00:00:00Z`)) / 86_400_000);
+}
 
 export function CompletionSimulatorModal({
   open,
@@ -34,6 +53,8 @@ export function CompletionSimulatorModal({
       dailyMinutesOverride: dailyHours * 60,
     });
   }, [baseInput, addSaturday, addSunday, dailyHours]);
+
+  const daysSaved = diffDaysBetween(baselineDate, simulated.estimatedCompletionDate);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -97,12 +118,15 @@ export function CompletionSimulatorModal({
           </div>
 
           {/* Baseline vs Simulated comparison */}
-          <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+          <div
+            key={`${simulated.estimatedCompletionDate ?? 'done'}-${dailyHours}`}
+            className="animate-panel-in rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
+          >
             <div className="flex items-center justify-between gap-2 text-xs">
               <div>
                 <p className="text-[var(--text-secondary)]">Current Completion</p>
                 <p className="tabular-nums mt-0.5 text-sm font-semibold">
-                  {baselineDate ?? '—'}
+                  {formatFriendlyDate(baselineDate)}
                 </p>
               </div>
               <ArrowRight className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
@@ -111,14 +135,22 @@ export function CompletionSimulatorModal({
                 <p className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--accent-primary)]">
                   {simulated.status === 'completed'
                     ? 'Completed!'
-                    : simulated.estimatedCompletionDate ?? '—'}
+                    : formatFriendlyDate(simulated.estimatedCompletionDate)}
                 </p>
               </div>
             </div>
-            <p className="tabular-nums mt-2 text-[11px] text-[var(--text-muted)]">
-              {simulated.estimatedWorkdaysRemaining} workdays remaining • Skips{' '}
-              {simulated.skippedHolidaysCount} PH holidays
-            </p>
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)]/70 pt-2">
+              <p className="tabular-nums text-[11px] text-[var(--text-muted)]">
+                {simulated.estimatedWorkdaysRemaining} workdays remaining • Skips{' '}
+                {simulated.skippedHolidaysCount} PH holidays
+              </p>
+              {daysSaved !== null && daysSaved > 0 && (
+                <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-[var(--status-self-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-self-fg)]">
+                  <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                  {daysSaved} {daysSaved === 1 ? 'day' : 'days'} earlier
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="flex justify-end">

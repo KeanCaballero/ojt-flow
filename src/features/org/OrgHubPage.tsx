@@ -11,6 +11,7 @@ import {
   UserMinus,
   UserPlus,
   Users,
+  X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -57,6 +58,7 @@ export function OrgHubPage() {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [orgName, setOrgName] = useState('');
   const [orgSlug, setOrgSlug] = useState('');
+  const [slugTouched, setSlugTouched] = useState(false);
   const [orgIndustry, setOrgIndustry] = useState('');
   const [createErr, setCreateErr] = useState<string | null>(null);
 
@@ -89,6 +91,7 @@ export function OrgHubPage() {
       setSelectedOrgId(created.id);
       setOrgName('');
       setOrgSlug('');
+      setSlugTouched(false);
       setOrgIndustry('');
       setShowCreateForm(false);
     } catch (err) {
@@ -156,7 +159,7 @@ export function OrgHubPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="app-stagger space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Organization Hub</h1>
@@ -166,14 +169,18 @@ export function OrgHubPage() {
           </p>
         </div>
         <Button type="button" size="sm" onClick={() => setShowCreateForm((v) => !v)}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
+          {showCreateForm ? (
+            <X className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          )}
           {showCreateForm ? 'Close Form' : 'Create Organization'}
         </Button>
       </div>
 
       {/* Create Organization Form */}
       {showCreateForm && (
-        <Card>
+        <Card className="animate-panel-in">
           <CardContent className="p-5">
             <h2 className="text-sm font-semibold">Create a Host Organization</h2>
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
@@ -188,8 +195,9 @@ export function OrgHubPage() {
                   id="org-name"
                   value={orgName}
                   onChange={(e) => {
-                    setOrgName(e.target.value);
-                    if (!orgSlug) setOrgSlug(slugifyOrgName(e.target.value));
+                    const nextName = e.target.value;
+                    setOrgName(nextName);
+                    if (!slugTouched) setOrgSlug(slugifyOrgName(nextName));
                   }}
                   placeholder="Metro General Hospital or Reyes & Co."
                   className="mt-1"
@@ -203,7 +211,10 @@ export function OrgHubPage() {
                 <Input
                   id="org-slug"
                   value={orgSlug}
-                  onChange={(e) => setOrgSlug(slugifyOrgName(e.target.value))}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setOrgSlug(slugifyOrgName(e.target.value));
+                  }}
                   placeholder="metro-general-hospital"
                   className="mt-1"
                   required

@@ -2,6 +2,7 @@ import {
   buildReportModel,
   calculatePlacementAttendance,
   DEFAULT_TIMEZONE,
+  isPlacementInOrgMode,
   type AttendanceAdjustmentInput,
   type AttendanceScheduleInput,
   type CaptureMethod,
@@ -11,7 +12,7 @@ import {
   type SupervisorApprovalInput,
 } from '@shared/domain';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Printer, ShieldCheck } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BrandMark } from '@/components/ui/BrandMark';
@@ -36,6 +37,7 @@ interface VerifyPayload {
   placement: {
     id: string;
     organization_id: string | null;
+    org_detached_at?: string | null;
     company_name: string;
     title: string;
     department: string | null;
@@ -195,10 +197,11 @@ export function PublicVerifyPage() {
       holidayType: h.holiday_type as HolidayInput['holidayType'],
     }));
 
+    const inOrgMode = isPlacementInOrgMode(p);
     const summary = calculatePlacementAttendance({
       placement: {
         id: p.id,
-        organizationId: p.organization_id,
+        organizationId: inOrgMode ? p.organization_id : null,
         requiredHours: Number(p.required_hours),
         startDate: p.start_date,
         expectedEndDate: null,
@@ -233,7 +236,7 @@ export function PublicVerifyPage() {
         department: p.department,
         supervisorName: null,
         supervisorTitle: null,
-        isOrganizationMode: p.organization_id !== null,
+        isOrganizationMode: inOrgMode,
         timezone: tz,
         requiredHours: Number(p.required_hours),
       },
@@ -263,19 +266,27 @@ export function PublicVerifyPage() {
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] px-4 py-8">
       <div className="mx-auto max-w-4xl space-y-5">
-        <header className="no-print flex items-center justify-between gap-3">
+        <header className="no-print flex flex-wrap items-center justify-between gap-3">
           <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold">
             <BrandMark className="h-7 w-7" />
             OJT Flow Verification
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-approved-bg)] px-3 py-1 text-xs font-medium text-[var(--status-approved-fg)]">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Read-Only Record
-          </span>
+          <div className="flex items-center gap-2">
+            {reportModel && (
+              <Button type="button" variant="secondary" size="sm" onClick={() => window.print()}>
+                <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                Print / Save PDF
+              </Button>
+            )}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-approved-bg)] px-3 py-1 text-xs font-medium text-[var(--status-approved-fg)]">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Read-Only Record
+            </span>
+          </div>
         </header>
 
         {isLoading ? (
-          <div className="h-80 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
+          <div className="skeleton-shimmer h-80 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
         ) : error || !reportModel ? (
           <Card>
             <CardContent className="space-y-3 p-6 text-center">
