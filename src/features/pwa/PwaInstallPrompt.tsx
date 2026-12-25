@@ -115,7 +115,7 @@ export function PwaInstallPrompt({ placement = 'app' }: { placement?: 'app' | 'l
       aria-label="Install OJT Flow app"
       className={`no-print animate-panel-in fixed z-40 ${
         placement === 'app'
-          ? 'inset-x-3 bottom-[74px] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[360px]'
+          ? 'inset-x-3 bottom-[88px] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[360px]'
           : 'inset-x-3 bottom-4 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[360px]'
       }`}
     >

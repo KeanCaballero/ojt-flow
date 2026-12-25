@@ -389,10 +389,14 @@ export function ProfilePage() {
       </Card>
 
       {/* M12 Smart Reminders (PH Holiday-aware + .ics export) */}
-      <SmartRemindersCard />
+      <div id="reminders" className="scroll-mt-20">
+        <SmartRemindersCard />
+      </div>
 
       {/* M11 Personal Data Center (Export, Leave Organization, Permanent Account Deletion) */}
-      <PersonalDataCenterCard />
+      <div id="data-center" className="scroll-mt-20">
+        <PersonalDataCenterCard />
+      </div>
     </div>
   );
 }

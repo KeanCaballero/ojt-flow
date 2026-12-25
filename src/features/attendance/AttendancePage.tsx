@@ -17,8 +17,8 @@ import {
   History,
   Sparkles,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { usePlacements } from '@/features/placements/api';
@@ -104,7 +104,18 @@ export function AttendancePage() {
     placements?.find((p) => p.status !== 'archived') ??
     null;
 
-  const [activeTab, setActiveTab] = useState<AttendanceTab>('today');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<AttendanceTab>(() => {
+    const t = searchParams.get('tab');
+    return t === 'history' || t === 'calendar' ? t : 'today';
+  });
+
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t === 'today' || t === 'history' || t === 'calendar') {
+      setActiveTab(t);
+    }
+  }, [searchParams]);
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 

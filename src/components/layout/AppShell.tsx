@@ -4,17 +4,21 @@ import {
   Building2,
   Check,
   ChevronDown,
+  ChevronLeft,
   HelpCircle,
   Lock,
+  Menu,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
   Plus,
+  Search,
   Sun,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/app/auth-context';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
 import {
@@ -42,6 +46,10 @@ import { useSmartRemindersRunner } from '@/features/reminders/useSmartReminders'
 import { AppTour } from '@/features/tour/AppTour';
 import { triggerAppTourReplay } from '@/features/tour/tourEvents';
 import { cn } from '@/lib/cn';
+import { DesktopCommandModal, MobileFloatingNav } from './MobileFloatingNav';
+import { MobileSideDrawer } from './MobileSideDrawer';
+import { getPageTitleForPath } from './nav-commands';
+import { useEdgeSwipeBack } from './useEdgeSwipeBack';
 
 const NAV_ITEMS = [
   { to: '/app', label: 'Home', icon: HomeNavIcon, end: true },
@@ -67,16 +75,19 @@ function PlacementSwitcher({
   placements,
   activePlacement,
   onSelect,
+  open,
+  onOpenChange,
 }: {
   placements: PlacementWithSchedule[];
   activePlacement: PlacementWithSchedule | null;
   onSelect: (id: string) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const activeOnly = placements.filter((p) => p.status !== 'archived');
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetTrigger asChild>
         <button
           type="button"
@@ -148,7 +159,7 @@ function PlacementSwitcher({
                       if (!isSelected) {
                         onSelect(placement.id);
                       }
-                      setOpen(false);
+                      onOpenChange(false);
                     }}
                     className="pressable flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
@@ -187,7 +198,7 @@ function PlacementSwitcher({
                   <div className="flex shrink-0 items-center gap-1">
                     <Link
                       to={`/app/placements/${placement.id}/edit`}
-                      onClick={() => setOpen(false)}
+                      onClick={() => onOpenChange(false)}
                       title="Edit placement"
                       aria-label={`Edit ${placement.company_name}`}
                       className="pressable hover-surface inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
@@ -216,7 +227,7 @@ function PlacementSwitcher({
             size="sm"
             asChild
             className="min-h-10 w-full justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:w-auto"
-            onClick={() => setOpen(false)}
+            onClick={() => onOpenChange(false)}
           >
             <Link to="/app/org">
               <Building2 className="h-4 w-4" aria-hidden="true" />
@@ -227,7 +238,7 @@ function PlacementSwitcher({
             asChild
             size="sm"
             className="min-h-10 w-full px-4 sm:w-auto"
-            onClick={() => setOpen(false)}
+            onClick={() => onOpenChange(false)}
           >
             <Link to="/app/placements/new">
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -242,15 +253,78 @@ function PlacementSwitcher({
 
 export function AppShell({ children }: { children?: ReactNode }) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();
   const { data: placements = [] } = usePlacements();
   const setPrimary = useSetPrimaryPlacement();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [headerCollapsed, setHeaderCollapsed] = useState(false);
 
-  // Snap scroll cleanly to top on mobile & desktop SPA route changes
+  const toggleTheme = () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
+  const pageTitle = getPageTitleForPath(location.pathname);
+  const canSwipeBack = location.pathname !== '/app' && location.pathname !== '/app/';
+
+  // #10 Swipe back anywhere from left screen edge on mobile sub-routes
+  const edgeSwipe = useEdgeSwipeBack({
+    enabled: canSwipeBack && !drawerOpen && !switcherOpen && !commandOpen,
+    onBack: () => navigate(-1),
+  });
+
+  // Snap scroll cleanly to top on mobile & desktop SPA route changes (or scroll to hash anchor)
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [location.pathname]);
+    if (location.hash) {
+      const targetId = location.hash.slice(1);
+      window.setTimeout(() => {
+        const el = document.getElementById(targetId);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      setHeaderCollapsed(false);
+    }
+  }, [location.pathname, location.hash]);
+
+  // #5 Collapsing header title on scroll
+  useEffect(() => {
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        setHeaderCollapsed(window.scrollY > 44);
+      });
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  // Desktop Cmd/Ctrl+K quick search shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const userName =
+    typeof user?.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : null;
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/auth/login', { replace: true });
+  };
 
   const activePlacement =
     placements.find((p) => p.is_primary && p.status !== 'archived') ??
@@ -373,21 +447,81 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Context Bar */}
-        <header className="safe-top sticky top-0 z-20 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-4 sm:h-16 sm:px-6">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Link to="/app" className="inline-flex items-center md:hidden">
-                <BrandMark className="h-7 w-7" />
-              </Link>
-              <PlacementSwitcher
-                placements={placements}
-                activePlacement={activePlacement}
-                onSelect={(id) => setPrimary.mutate(id)}
-              />
+        {/* Top Context Bar with #5 Collapsing Title + #9 Mobile Slide-Over Trigger + Desktop ⌘K */}
+        <header
+          className={cn(
+            'safe-top sticky top-0 z-20 border-b bg-[var(--bg-canvas)]/92 backdrop-blur-md transition-[border-color,box-shadow] duration-200 ease-[var(--ease-out)]',
+            headerCollapsed
+              ? 'border-[var(--border-hairline)] shadow-[0_6px_18px_-14px_rgba(24,24,27,0.25)]'
+              : 'border-[var(--border-hairline)]',
+          )}
+        >
+          <div className="relative mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3.5 sm:h-16 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Open side menu"
+                onClick={() => setDrawerOpen(true)}
+                className="h-10 w-10 min-h-10 min-w-10 md:hidden"
+              >
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              </Button>
+              <div
+                className={cn(
+                  'transition-[opacity,transform] duration-200 ease-[var(--ease-out)]',
+                  headerCollapsed
+                    ? 'pointer-events-none hidden -translate-y-1 opacity-0 sm:block sm:translate-y-0 sm:opacity-100'
+                    : 'opacity-100',
+                )}
+              >
+                <PlacementSwitcher
+                  placements={placements}
+                  activePlacement={activePlacement}
+                  onSelect={(id) => setPrimary.mutate(id)}
+                  open={switcherOpen}
+                  onOpenChange={setSwitcherOpen}
+                />
+              </div>
+              {/* #5 Compact collapsing title on mobile scroll */}
+              <span
+                aria-hidden={!headerCollapsed}
+                className={cn(
+                  'truncate text-[15px] font-semibold tracking-tight text-[var(--text-primary)] transition-[opacity,transform] duration-200 ease-[var(--ease-out)] sm:hidden',
+                  headerCollapsed
+                    ? 'translate-y-0 opacity-100'
+                    : 'pointer-events-none absolute left-14 translate-y-1 opacity-0',
+                )}
+              >
+                {pageTitle}
+              </span>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* #5 Subtle centered collapsing title on desktop scroll */}
+            <span
+              aria-hidden={!headerCollapsed}
+              className={cn(
+                'pointer-events-none absolute left-1/2 hidden -translate-x-1/2 truncate text-sm font-semibold tracking-tight text-[var(--text-primary)] transition-[opacity,transform] duration-200 ease-[var(--ease-out)] md:block',
+                headerCollapsed ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0',
+              )}
+            >
+              {pageTitle}
+            </span>
+
+            <div className="flex items-center gap-1 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setCommandOpen(true)}
+                aria-label="Quick search"
+                className="pressable hover-surface hidden min-h-9 items-center gap-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-secondary)] md:inline-flex"
+              >
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Search</span>
+                <kbd className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-sans text-[10px] font-semibold text-[var(--text-muted)]">
+                  ⌘K
+                </kbd>
+              </button>
               <Link
                 to="/app/org"
                 className="pressable hidden items-center gap-1.5 rounded-full bg-[var(--status-self-bg)] px-3 py-1 text-xs font-medium text-[var(--status-self-fg)] transition-opacity hover:opacity-90 sm:inline-flex"
@@ -415,7 +549,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 variant="ghost"
                 size="icon"
                 aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
-                onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                onClick={toggleTheme}
                 className="md:hidden"
               >
                 {resolvedTheme === 'dark' ? (
@@ -431,49 +565,71 @@ export function AppShell({ children }: { children?: ReactNode }) {
         <OfflineStatusBar />
 
         {/* Route Content */}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-3.5 pb-24 pt-4 sm:px-6 sm:pt-6 md:pb-12">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-3.5 pb-28 pt-4 sm:px-6 sm:pt-6 md:pb-12">
           <div key={location.pathname} className="animate-page-in">
             {children ?? <Outlet />}
           </div>
         </main>
       </div>
 
-      {/* Mobile Fixed 5-Tab Bottom Nav (Frosted iOS/Android App Bar) */}
-      <nav
-        aria-label="Mobile navigation"
-        data-tour="main-nav"
-        className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 shadow-[0_-6px_22px_-8px_rgba(0,0,0,0.08)] backdrop-blur-md md:hidden"
-      >
-        <div className="grid grid-cols-5 px-1.5 py-1.5">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                cn(
-                  'pressable flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[11px] font-medium transition-colors',
-                  isActive ? 'text-[var(--accent-primary)] font-semibold' : 'text-[var(--text-secondary)]',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <span
-                    className={cn(
-                      'inline-flex h-7 w-12 items-center justify-center rounded-full transition-[background-color,transform] duration-200 ease-[var(--ease-out)]',
-                      isActive ? 'scale-100 bg-[var(--status-self-bg)]' : 'scale-95',
-                    )}
-                  >
-                    <Icon active={isActive} className="h-[20px] w-[20px]" />
-                  </span>
-                  <span>{label}</span>
-                </>
-              )}
-            </NavLink>
-          ))}
+      {/* #10 Live Left-Edge Swipe-Back Chevron Indicator */}
+      {edgeSwipe.pullPx > 8 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed left-0 top-1/2 z-50 md:hidden"
+          style={{
+            transform: `translate3d(${edgeSwipe.pullPx - 44}px, -50%, 0) scale(${0.8 + edgeSwipe.pullProgress * 0.25})`,
+            opacity: Math.min(1, edgeSwipe.pullProgress * 1.25),
+          }}
+        >
+          <span
+            className={cn(
+              'flex h-11 w-11 items-center justify-center rounded-full border shadow-[var(--shadow-floating)] backdrop-blur-md transition-colors',
+              edgeSwipe.pullProgress >= 1
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]/92 text-[var(--text-primary)]',
+            )}
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </span>
         </div>
-      </nav>
+      )}
+
+      {/* #1, #2, #3, #4, #6, #7, #8 Mobile Floating Pill + Thumb Search / Morphing Menu */}
+      <MobileFloatingNav
+        placements={placements}
+        resolvedTheme={resolvedTheme}
+        onToggleTheme={toggleTheme}
+        onOpenSwitcher={() => setSwitcherOpen(true)}
+        onReplayTour={triggerAppTourReplay}
+        onSelectPlacement={(id) => setPrimary.mutate(id)}
+      />
+
+      {/* #9 Slide-Over Side Menu Drawer */}
+      <MobileSideDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        activePlacement={activePlacement}
+        resolvedTheme={resolvedTheme}
+        onToggleTheme={toggleTheme}
+        onOpenSwitcher={() => setSwitcherOpen(true)}
+        onReplayTour={triggerAppTourReplay}
+        onSignOut={() => void handleSignOut()}
+        userEmail={user?.email ?? null}
+        userName={userName}
+      />
+
+      {/* Desktop ⌘K Quick Search Modal */}
+      <DesktopCommandModal
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        placements={placements}
+        resolvedTheme={resolvedTheme}
+        onToggleTheme={toggleTheme}
+        onOpenSwitcher={() => setSwitcherOpen(true)}
+        onReplayTour={triggerAppTourReplay}
+        onSelectPlacement={(id) => setPrimary.mutate(id)}
+      />
 
       {/* Mobile & Desktop PWA Add-to-Home-Screen Banner */}
       <PwaInstallPrompt placement="app" />

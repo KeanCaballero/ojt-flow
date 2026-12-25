@@ -18,7 +18,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -118,7 +118,18 @@ export function JournalPage() {
     [timezone],
   );
 
-  const [activeTab, setActiveTab] = useState<JournalTab>('editor');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<JournalTab>(() => {
+    const t = searchParams.get('tab');
+    return t === 'entries' ? 'entries' : 'editor';
+  });
+
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t === 'editor' || t === 'entries') {
+      setActiveTab(t);
+    }
+  }, [searchParams]);
   const [entryDate, setEntryDate] = useState<string>(todayLocalDate);
   const [searchQuery, setSearchQuery] = useState('');
   const [tagFilter, setTagFilter] = useState<string | null>(null);

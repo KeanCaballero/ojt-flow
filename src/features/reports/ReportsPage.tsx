@@ -20,8 +20,8 @@ import {
   Sparkles,
   Table2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/app/auth-context';
 import { Button } from '@/components/ui/Button';
@@ -66,7 +66,17 @@ export function ReportsPage() {
     [timezone],
   );
 
-  const [pageView, setPageView] = useState<'reports' | 'analytics'>('reports');
+  const [searchParams] = useSearchParams();
+  const [pageView, setPageView] = useState<'reports' | 'analytics'>(() =>
+    searchParams.get('view') === 'analytics' ? 'analytics' : 'reports',
+  );
+
+  useEffect(() => {
+    const v = searchParams.get('view');
+    if (v === 'reports' || v === 'analytics') {
+      setPageView(v);
+    }
+  }, [searchParams]);
   const [selectedType, setSelectedType] = useState<ReportType>('dtr_csc48');
   const [activeCustomTemplate, setActiveCustomTemplate] = useState<CustomDtrTemplate | null>(null);
   const [rangeStart, setRangeStart] = useState<string>(() => getMonthStart(todayLocalDate));

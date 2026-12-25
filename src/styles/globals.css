@@ -118,6 +118,42 @@
   }
 }
 
+@keyframes sheet-left-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes nav-icon-pop {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes bar-morph-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+    filter: blur(1px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
 .animate-overlay-in {
   animation: overlay-enter 180ms var(--ease-out) forwards;
 }
@@ -132,6 +168,19 @@
 
 .animate-sheet-right-in {
   animation: sheet-right-enter 260ms var(--ease-drawer) forwards;
+}
+
+.animate-sheet-left-in {
+  animation: sheet-left-enter 260ms var(--ease-drawer) forwards;
+}
+
+.animate-nav-pop {
+  animation: nav-icon-pop 260ms var(--ease-out) both;
+}
+
+.animate-bar-morph {
+  transform-origin: bottom center;
+  animation: bar-morph-in 220ms var(--ease-out) both;
 }
 
 @keyframes hero-rise {
@@ -456,6 +505,9 @@
   .animate-dtr-row,
   .animate-curiosity-ring,
   .animate-spotlight-ring,
+  .animate-nav-pop,
+  .animate-sheet-left-in,
+  .animate-bar-morph,
   .app-stagger > *,
   .skeleton-shimmer {
     animation: none;
