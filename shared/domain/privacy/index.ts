@@ -9,6 +9,12 @@ export interface JournalConflictSnapshot {
   visibility: 'private' | 'shareable';
 }
 
+export function isPlacementInOrgMode(
+  placement: { organization_id: string | null; org_detached_at?: string | null } | null | undefined,
+): boolean {
+  return Boolean(placement?.organization_id && !placement?.org_detached_at);
+}
+
 export function isValidAccountDeleteConfirmation(input: string): boolean {
   return input.trim() === 'DELETE';
 }

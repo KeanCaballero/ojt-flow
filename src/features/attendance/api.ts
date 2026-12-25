@@ -3,6 +3,7 @@ import {
   calculatePlacementAttendance,
   DEFAULT_TIMEZONE,
   forecastCompletion,
+  isPlacementInOrgMode,
   personalSelfAdjustmentSchema,
   toLocalDateString,
   type AttendanceAdjustmentInput,
@@ -41,7 +42,7 @@ export type HolidayRow = Database['public']['Tables']['holidays']['Row'];
 export function mapPlacementToPolicy(placement: PlacementWithSchedule): PlacementPolicyInput {
   return {
     id: placement.id,
-    organizationId: placement.organization_id,
+    organizationId: isPlacementInOrgMode(placement) ? placement.organization_id : null,
     requiredHours: Number(placement.required_hours),
     startDate: placement.start_date,
     expectedEndDate: placement.expected_end_date,

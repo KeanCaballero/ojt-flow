@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   canLeaveOrganization,
+  isPlacementInOrgMode,
   isValidAccountDeleteConfirmation,
   mergeJournalConflict,
 } from '@shared/domain';
@@ -33,6 +34,14 @@ describe('M11 Privacy, Account Deletion & Leave Organization guards', () => {
     expect(canLeaveOrganization({ callerRole: 'supervisor', activeAdminCount: 1 }).allowed).toBe(
       true,
     );
+  });
+
+  it('treats detached placements as Personal Mode while keeping active org placements in Org Mode', () => {
+    expect(isPlacementInOrgMode({ organization_id: null, org_detached_at: null })).toBe(false);
+    expect(isPlacementInOrgMode({ organization_id: 'org-1', org_detached_at: null })).toBe(true);
+    expect(
+      isPlacementInOrgMode({ organization_id: 'org-1', org_detached_at: '2026-12-25T08:00:00Z' }),
+    ).toBe(false);
   });
 });
 
@@ -116,24 +125,71 @@ describe('M11 Offline Journal Conflict Recovery', () => {
 });
 
 describe('M11 Security & RLS Edge Function Static Audit', () => {
-  it('privacy-manage authenticates JWT, scopes export queries to user.id, and enforces DELETE before deleteUser', () => {
+  it('privacy-manage authenticates JWT, uses verified schema columns/bucket, and calls service_erase_user_account', () => {
     const src = readFileSync(
       resolve(process.cwd(), 'supabase/functions/privacy-manage/index.ts'),
       'utf8',
     );
     expect(src).toContain('userClient.auth.getUser()');
     expect(src).toContain(".eq('user_id', user.id)");
+    expect(src).toContain("order('client_recorded_at'");
+    expect(src).toContain("from('verification_share_links')");
+    expect(src).not.toContain("order('recorded_at'");
+    expect(src).not.toContain('report_share_links');
     expect(src).toContain("confirm_text.trim() !== 'DELETE'");
+    expect(src).toContain("admin.rpc('service_erase_user_account'");
+    expect(src).toContain("from('ojt-attachments')");
     expect(src).toContain('admin.auth.admin.deleteUser(user.id)');
   });
 
-  it('org-manage leave_organization guards sole org_admin and detaches placements to Personal Mode', () => {
+  it('migration 011 defines service_role-only service_erase_user_account with app.allow_erasure', () => {
+    const sql = readFileSync(
+      resolve(process.cwd(), 'supabase/migrations/20261225000011_011_m11_account_erasure_rpc.sql'),
+      'utf8',
+    );
+    expect(sql).toContain('CREATE OR REPLACE FUNCTION public.service_erase_user_account');
+    expect(sql).toContain("set_config('app.allow_erasure', 'true', true)");
+    expect(sql).toContain('REVOKE ALL ON FUNCTION public.service_erase_user_account(uuid) FROM PUBLIC, anon, authenticated');
+    expect(sql).toContain('GRANT EXECUTE ON FUNCTION public.service_erase_user_account(uuid) TO service_role');
+  });
+
+  it('org-manage uses valid schema columns (default_timezone) and check-constraint statuses (left/removed)', () => {
     const src = readFileSync(
       resolve(process.cwd(), 'supabase/functions/org-manage/index.ts'),
       'utf8',
     );
     expect(src).toContain("action: z.literal('leave_organization')");
+    expect(src).toContain('default_timezone: parsed.data.timezone');
+    expect(src).toContain("status: 'left'");
+    expect(src).toContain("status: 'removed'");
+    expect(src).not.toContain("status: 'inactive'");
     expect(src).toContain('service_detach_member_placements');
     expect(src).toContain('Assign another Organization Admin before leaving');
+  });
+
+  it('org-accept-invite selects default_timezone and clears existing primary before creating new placement', () => {
+    const src = readFileSync(
+      resolve(process.cwd(), 'supabase/functions/org-accept-invite/index.ts'),
+      'utf8',
+    );
+    expect(src).toContain('organizations(id, name, slug, default_timezone)');
+    expect(src).toContain('update({ is_primary: false })');
+  });
+
+  it('supervisor-review-action evaluates latest decision per day for weekly approval guard', () => {
+    const src = readFileSync(
+      resolve(process.cwd(), 'supabase/functions/supervisor-review-action/index.ts'),
+      'utf8',
+    );
+    expect(src).toContain('latestByDay');
+    expect(src).toContain('hasUnresolvedFlag');
+  });
+
+  it('qr-validate-scan enforces active organization_members check', () => {
+    const src = readFileSync(
+      resolve(process.cwd(), 'supabase/functions/qr-validate-scan/index.ts'),
+      'utf8',
+    );
+    expect(src).toContain("outcome: 'not_member'");
   });
 });

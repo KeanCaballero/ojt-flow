@@ -174,6 +174,27 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Invalid QR signature.' }, 403);
   }
 
+  // Verify caller is still an active member of this organization (defense-in-depth)
+  const { data: membership } = await admin
+    .from('organization_members')
+    .select('id')
+    .eq('organization_id', session.organization_id)
+    .eq('user_id', user.id)
+    .eq('status', 'active')
+    .maybeSingle();
+
+  if (!membership) {
+    await admin.from('qr_scan_attempts').insert({
+      qr_session_id: session.id,
+      organization_id: session.organization_id,
+      user_id: user.id,
+      window_slot: slot,
+      nonce_hash: nonceHash,
+      outcome: 'not_member',
+    });
+    return jsonResponse({ error: 'You are not an active member of this organization.' }, 403);
+  }
+
   // Verify caller has active placement in this org
   const { data: placement } = await admin
     .from('ojt_placements')

@@ -116,7 +116,7 @@ Deno.serve(async (req: Request) => {
         name: parsed.data.name,
         slug: parsed.data.slug,
         industry: parsed.data.industry ?? null,
-        timezone: parsed.data.timezone,
+        default_timezone: parsed.data.timezone,
         settings: { allow_supervisor_qr: parsed.data.allow_supervisor_qr },
         created_by: user.id,
       })
@@ -186,16 +186,27 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    await admin
+    const { error: leaveErr } = await admin
       .from('organization_members')
-      .update({ status: 'inactive' })
+      .update({ status: 'left', left_at: new Date().toISOString() })
       .eq('organization_id', orgId)
-      .eq('user_id', user.id);
+      .eq('user_id', user.id)
+      .eq('status', 'active');
 
-    const { data: detachedCount } = await admin.rpc('service_detach_member_placements', {
-      p_org_id: orgId,
-      p_user_id: user.id,
-    });
+    if (leaveErr) {
+      return jsonResponse({ error: leaveErr.message || 'Unable to leave organization.' }, 500);
+    }
+
+    const { data: detachedCount, error: detachErr } = await admin.rpc(
+      'service_detach_member_placements',
+      {
+        p_org_id: orgId,
+        p_user_id: user.id,
+      },
+    );
+    if (detachErr) {
+      return jsonResponse({ error: detachErr.message || 'Unable to detach placements.' }, 500);
+    }
 
     await admin.from('audit_logs').insert({
       actor_user_id: user.id,
@@ -276,16 +287,27 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  await admin
+  const { error: removeErr } = await admin
     .from('organization_members')
-    .update({ status: 'inactive' })
+    .update({ status: 'removed', left_at: new Date().toISOString() })
     .eq('organization_id', orgId)
-    .eq('user_id', targetUserId);
+    .eq('user_id', targetUserId)
+    .eq('status', 'active');
 
-  const { data: detachedCount } = await admin.rpc('service_detach_member_placements', {
-    p_org_id: orgId,
-    p_user_id: targetUserId,
-  });
+  if (removeErr) {
+    return jsonResponse({ error: removeErr.message || 'Unable to remove member.' }, 500);
+  }
+
+  const { data: detachedCount, error: detachErr } = await admin.rpc(
+    'service_detach_member_placements',
+    {
+      p_org_id: orgId,
+      p_user_id: targetUserId,
+    },
+  );
+  if (detachErr) {
+    return jsonResponse({ error: detachErr.message || 'Unable to detach member placements.' }, 500);
+  }
 
   await admin.from('audit_logs').insert({
     actor_user_id: user.id,

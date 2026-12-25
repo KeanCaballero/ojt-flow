@@ -120,18 +120,27 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Forbidden: you are not assigned to review this placement.' }, 403);
     }
 
-    // Weekly approval guard: refuse approving a week if any day inside has an unresolved flagged decision
+    // Weekly approval guard: refuse approving a week if any day's LATEST decision inside is still 'flagged'
     if (d.scope_type === 'week' && d.decision === 'approved') {
-      const { data: flaggedInWeek } = await admin
+      const { data: dayApprovals } = await admin
         .from('supervisor_approvals')
-        .select('id')
+        .select('period_start, decision, created_at')
         .eq('placement_id', d.placement_id)
-        .eq('decision', 'flagged')
+        .eq('scope_type', 'day')
         .gte('period_start', d.period_start)
         .lte('period_end', d.period_end)
-        .limit(1);
+        .order('created_at', { ascending: false });
 
-      if ((flaggedInWeek?.length ?? 0) > 0) {
+      const latestByDay = new Map<string, string>();
+      for (const row of dayApprovals ?? []) {
+        const dayKey = String(row.period_start);
+        if (!latestByDay.has(dayKey)) {
+          latestByDay.set(dayKey, String(row.decision));
+        }
+      }
+      const hasUnresolvedFlag = Array.from(latestByDay.values()).some((dec) => dec === 'flagged');
+
+      if (hasUnresolvedFlag) {
         return jsonResponse(
           { error: 'Resolve flagged days individually before approving the entire week.' },
           400,

@@ -23,6 +23,20 @@ async function sha256Hex(input: string): Promise<string> {
     .join('');
 }
 
+function toLocalDate(isoUtc: string, timezone: string): string {
+  const tz = timezone && timezone.trim().length > 0 ? timezone : 'Asia/Manila';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(isoUtc));
+  const y = parts.find((p) => p.type === 'year')?.value ?? '1970';
+  const m = parts.find((p) => p.type === 'month')?.value ?? '01';
+  const d = parts.find((p) => p.type === 'day')?.value ?? '01';
+  return `${y}-${m}-${d}`;
+}
+
 const previewSchema = z.object({
   action: z.literal('preview'),
   token: z.string().trim().min(16).max(256),
@@ -85,7 +99,7 @@ Deno.serve(async (req: Request) => {
   const tokenHash = await sha256Hex(parsed.data.token);
   const { data: invite, error: invErr } = await admin
     .from('organization_invitations')
-    .select('*, organizations(id, name, slug, timezone)')
+    .select('*, organizations(id, name, slug, default_timezone)')
     .eq('token_hash', tokenHash)
     .maybeSingle();
 
@@ -101,7 +115,12 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'This invitation has expired. Ask your admin for a new link.' }, 400);
   }
 
-  const org = invite.organizations as { id: string; name: string; slug: string; timezone: string } | null;
+  const org = invite.organizations as {
+    id: string;
+    name: string;
+    slug: string;
+    default_timezone: string;
+  } | null;
   if (!org) {
     return jsonResponse({ error: 'Organization no longer exists.' }, 404);
   }
@@ -143,10 +162,13 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (existingMem) {
-    await admin
+    const { error: reactivateErr } = await admin
       .from('organization_members')
-      .update({ role: invite.invited_role, status: 'active' })
+      .update({ role: invite.invited_role, status: 'active', left_at: null })
       .eq('id', existingMem.id);
+    if (reactivateErr) {
+      return jsonResponse({ error: 'Failed to reactivate organization membership.' }, 500);
+    }
   } else {
     const { error: memErr } = await admin.from('organization_members').insert({
       organization_id: org.id,
@@ -178,7 +200,16 @@ Deno.serve(async (req: Request) => {
       }
       placement = linked;
     } else {
-      const today = new Date().toISOString().slice(0, 10);
+      const orgTz = org.default_timezone || 'Asia/Manila';
+      const today = toLocalDate(new Date().toISOString(), orgTz);
+
+      // Clear existing primary flag first to respect uq_ojt_placements_user_primary
+      await admin
+        .from('ojt_placements')
+        .update({ is_primary: false })
+        .eq('user_id', user.id)
+        .eq('is_primary', true);
+
       const { data: created, error: plErr } = await admin
         .from('ojt_placements')
         .insert({
@@ -188,7 +219,7 @@ Deno.serve(async (req: Request) => {
           title: parsed.data.title ?? 'OJT Intern',
           required_hours: parsed.data.required_hours ?? 486,
           start_date: today,
-          timezone: org.timezone || 'Asia/Manila',
+          timezone: orgTz,
           status: 'active',
           is_primary: true,
           linked_to_org_at: new Date().toISOString(),

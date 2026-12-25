@@ -3,6 +3,7 @@ import {
   formatLocalTimeShort,
   formatMinutesShort,
   formatTime12h,
+  isPlacementInOrgMode,
   shouldConfirmClockOut,
   type DaySummary,
   type EventType,
@@ -73,6 +74,7 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
   }, [timezone]);
 
   const status = shiftState?.status ?? 'idle';
+  const isOrgMode = isPlacementInOrgMode(placement);
   const schedule = placement.activeSchedule;
   const scheduleSummary = schedule
     ? `${formatTime12h(schedule.scheduled_start_time)} – ${formatTime12h(schedule.scheduled_end_time)}${
@@ -169,7 +171,7 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
                 {statusMeta.label}
               </span>
               <span className="rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 text-xs font-medium text-[var(--status-self-fg)]">
-                {placement.organization_id ? 'Org Mode' : 'Self-Logged'}
+                {isOrgMode ? 'Org Mode' : 'Self-Logged'}
               </span>
             </div>
           </div>
@@ -288,7 +290,7 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
             )}
           </div>
 
-          {placement.organization_id && (
+          {isOrgMode && (
             <Button
               type="button"
               variant="ghost"
@@ -353,7 +355,7 @@ export function ShiftCard({ placement, shiftState, todaySummary, isLoading }: Sh
           </div>
         </DialogContent>
       </Dialog>
-      {placement.organization_id && (
+      {isOrgMode && (
         <QrScannerModal open={qrOpen} onOpenChange={setQrOpen} placementId={placement.id} />
       )}
     </>

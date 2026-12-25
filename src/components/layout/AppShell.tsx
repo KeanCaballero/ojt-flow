@@ -1,3 +1,4 @@
+import { isPlacementInOrgMode } from '@shared/domain';
 import {
   Briefcase,
   Building2,
@@ -177,7 +178,7 @@ function PlacementSwitcher({
                       </div>
                       <p className="tabular-nums mt-0.5 truncate text-xs text-[var(--text-secondary)]">
                         {placement.title} · {placement.required_hours}h ·{' '}
-                        {placement.organization_id ? 'Org Mode' : 'Personal'}
+                        {isPlacementInOrgMode(placement) ? 'Org Mode' : 'Personal'}
                       </p>
                     </div>
                   </button>
@@ -391,12 +392,12 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 to="/app/org"
                 className="pressable hidden items-center gap-1.5 rounded-full bg-[var(--status-self-bg)] px-3 py-1 text-xs font-medium text-[var(--status-self-fg)] transition-opacity hover:opacity-90 sm:inline-flex"
               >
-                {activePlacement?.organization_id ? (
+                {isPlacementInOrgMode(activePlacement) ? (
                   <Building2 className="h-3 w-3" aria-hidden="true" />
                 ) : (
                   <Lock className="h-3 w-3" aria-hidden="true" />
                 )}
-                {activePlacement?.organization_id ? 'Org Mode' : 'Personal Mode'}
+                {isPlacementInOrgMode(activePlacement) ? 'Org Mode' : 'Personal Mode'}
               </Link>
               <Button
                 type="button"

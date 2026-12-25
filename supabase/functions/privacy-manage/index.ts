@@ -70,37 +70,62 @@ Deno.serve(async (req: Request) => {
   });
 
   if (parsed.data.action === 'export_all') {
-    const [profileRes, placementsRes, eventsRes, journalsRes, shareLinksRes, membershipsRes] =
-      await Promise.all([
-        admin.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-        admin
-          .from('ojt_placements')
-          .select('*, work_schedules(*)')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: true }),
-        admin
-          .from('attendance_events')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('recorded_at', { ascending: true }),
-        admin
-          .from('daily_accomplishments')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('entry_date', { ascending: true }),
-        admin
-          .from('report_share_links')
-          .select('id, placement_id, title, range_start, range_end, expires_at, revoked_at, created_at')
-          .eq('created_by', user.id)
-          .order('created_at', { ascending: false }),
-        admin
-          .from('organization_members')
-          .select('organization_id, role, status, joined_at')
-          .eq('user_id', user.id),
-      ]);
+    const [
+      profileRes,
+      placementsRes,
+      eventsRes,
+      adjustmentsRes,
+      journalsRes,
+      shareLinksRes,
+      membershipsRes,
+    ] = await Promise.all([
+      admin.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+      admin
+        .from('ojt_placements')
+        .select('*, work_schedules(*)')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: true }),
+      admin
+        .from('attendance_events')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('client_recorded_at', { ascending: true }),
+      admin
+        .from('attendance_adjustments')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: true }),
+      admin
+        .from('daily_accomplishments')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('entry_date', { ascending: true }),
+      admin
+        .from('verification_share_links')
+        .select('id, placement_id, label, period_start, period_end, expires_at, revoked_at, created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false }),
+      admin
+        .from('organization_members')
+        .select('organization_id, role, status, joined_at, left_at')
+        .eq('user_id', user.id),
+    ]);
+
+    const firstQueryErr =
+      profileRes.error ||
+      placementsRes.error ||
+      eventsRes.error ||
+      adjustmentsRes.error ||
+      journalsRes.error ||
+      shareLinksRes.error ||
+      membershipsRes.error;
+
+    if (firstQueryErr) {
+      return jsonResponse({ error: firstQueryErr.message || 'Unable to export personal data.' }, 500);
+    }
 
     return jsonResponse({
-      schema_version: '1.0',
+      schema_version: '1.1',
       exported_at: new Date().toISOString(),
       account: {
         id: user.id,
@@ -110,8 +135,9 @@ Deno.serve(async (req: Request) => {
         profile: profileRes.data ?? null,
         placements: placementsRes.data ?? [],
         attendance_events: eventsRes.data ?? [],
+        attendance_adjustments: adjustmentsRes.data ?? [],
         daily_accomplishments: journalsRes.data ?? [],
-        share_links: shareLinksRes.data ?? [],
+        verification_share_links: shareLinksRes.data ?? [],
         organization_memberships: membershipsRes.data ?? [],
       },
     });
@@ -122,22 +148,35 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Type DELETE exactly to confirm permanent account deletion.' }, 400);
   }
 
-  // Best-effort purge of user's private journal attachments in Storage
-  try {
-    const { data: files } = await admin.storage.from('journal-attachments').list(user.id, {
-      limit: 1000,
-    });
-    if (files && files.length > 0) {
-      const paths = files.map((f) => `${user.id}/${f.name}`);
-      await admin.storage.from('journal-attachments').remove(paths);
-    }
-  } catch {
-    // Non-fatal: continue deleting auth user & cascading rows
+  // 1. Erase DB rows via service_role RPC (enables app.allow_erasure for immutable ledger tables,
+  //    guards sole org_admin, returns exact ojt-attachments paths, and scrubs/deletes profile)
+  const { data: eraseRes, error: eraseErr } = await admin.rpc('service_erase_user_account', {
+    p_user_id: user.id,
+  });
+
+  if (eraseErr) {
+    return jsonResponse(
+      { error: eraseErr.message || 'Unable to erase account data.' },
+      eraseErr.code === '22023' ? 400 : 500,
+    );
   }
 
+  // 2. Best-effort purge of exact storage attachment paths in 'ojt-attachments'
+  const storagePaths = Array.isArray((eraseRes as { storage_paths?: unknown } | null)?.storage_paths)
+    ? ((eraseRes as { storage_paths: string[] }).storage_paths).filter((p) => typeof p === 'string' && p.length > 0)
+    : [];
+  if (storagePaths.length > 0) {
+    try {
+      await admin.storage.from('ojt-attachments').remove(storagePaths);
+    } catch {
+      // Non-fatal: DB rows are already erased
+    }
+  }
+
+  // 3. Permanently delete auth.users record
   const { error: deleteErr } = await admin.auth.admin.deleteUser(user.id);
   if (deleteErr) {
-    return jsonResponse({ error: deleteErr.message || 'Unable to delete account.' }, 500);
+    return jsonResponse({ error: deleteErr.message || 'Unable to delete auth account.' }, 500);
   }
 
   return jsonResponse({ deleted: true });

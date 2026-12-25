@@ -185,7 +185,7 @@ export function JournalPage() {
     }
   }, [activePlacement, entryDate, existingEntry]);
 
-  // Debounced local draft autosave (Q1)
+  // Debounced local draft autosave (Q1) — skip when form matches persisted server entry
   useEffect(() => {
     if (!activePlacement) return;
     const hasContent =
@@ -198,6 +198,19 @@ export function JournalPage() {
       technologiesUsed.length > 0;
 
     if (!hasContent) return;
+
+    const matchesPersisted =
+      existingEntry !== null &&
+      tasksPerformed === existingEntry.tasks_performed &&
+      problemsEncountered === existingEntry.problems_encountered &&
+      solutionsTaken === existingEntry.solutions_taken &&
+      dailyReflections === existingEntry.daily_reflections &&
+      visibility === ((existingEntry.visibility as JournalVisibility) || 'private') &&
+      JSON.stringify(projectsHandled) === JSON.stringify(existingEntry.projects_handled ?? []) &&
+      JSON.stringify(skillsLearned) === JSON.stringify(existingEntry.skills_learned ?? []) &&
+      JSON.stringify(technologiesUsed) === JSON.stringify(existingEntry.technologies_used ?? []);
+
+    if (matchesPersisted) return;
 
     const timer = window.setTimeout(() => {
       writeDraft(activePlacement.id, entryDate, {
@@ -217,6 +230,7 @@ export function JournalPage() {
   }, [
     activePlacement,
     entryDate,
+    existingEntry,
     tasksPerformed,
     projectsHandled,
     skillsLearned,

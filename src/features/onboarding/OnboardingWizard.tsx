@@ -214,7 +214,7 @@ export function OnboardingWizard({
   };
 
   return (
-    <div className="safe-top safe-bottom min-h-screen bg-[var(--bg-canvas)] px-4 py-6 text-[var(--text-primary)]">
+    <div className="min-h-screen bg-[var(--bg-canvas)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-[var(--text-primary)]">
       <div className="mx-auto max-w-[580px] space-y-6">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-3">
