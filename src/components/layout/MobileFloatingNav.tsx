@@ -477,7 +477,7 @@ export function MobileFloatingNav({
             className={cn(
               'pointer-events-auto relative grid flex-1 max-w-[340px] grid-cols-5 items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)]/92 shadow-[var(--shadow-floating)] backdrop-blur-xl',
               'transition-[padding,transform] duration-200 ease-[var(--ease-out)]',
-              compact ? 'scale-[0.94] px-1.5 py-1' : 'p-1.5',
+              compact ? 'scale-[0.96] px-1.5 py-1' : 'p-1.5',
             )}
           >
             {/* GPU sliding active capsule */}
@@ -510,8 +510,8 @@ export function MobileFloatingNav({
                   aria-label={label}
                   className={({ isActive }) =>
                     cn(
-                      'pressable relative z-10 flex flex-col items-center justify-center rounded-full transition-[height,color] duration-200 ease-[var(--ease-out)]',
-                      compact ? 'h-9 gap-0' : 'h-12 gap-0.5',
+                      'pressable relative z-10 flex flex-col items-center justify-center rounded-full px-0.5 transition-[height,color] duration-200 ease-[var(--ease-out)]',
+                      compact ? 'h-10 gap-0' : 'h-12 gap-0.5',
                       isActive
                         ? 'font-semibold text-[var(--accent-primary)]'
                         : 'text-[var(--text-secondary)]',
@@ -523,7 +523,7 @@ export function MobileFloatingNav({
                       <Icon active={isActive} className={compact ? 'h-[19px] w-[19px]' : 'h-[20px] w-[20px]'} />
                       <span
                         className={cn(
-                          'text-[10px] leading-none transition-[opacity,transform,height] duration-150 ease-[var(--ease-out)]',
+                          'max-w-full truncate text-[9.5px] leading-none tracking-[-0.01em] transition-[opacity,transform,height] duration-150 ease-[var(--ease-out)]',
                           compact ? 'pointer-events-none h-0 scale-90 opacity-0' : 'opacity-100',
                         )}
                       >

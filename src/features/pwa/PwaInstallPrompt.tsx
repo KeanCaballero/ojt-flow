@@ -113,41 +113,55 @@ export function PwaInstallPrompt({ placement = 'app' }: { placement?: 'app' | 'l
   return (
     <aside
       aria-label="Install OJT Flow app"
-      className={`no-print animate-panel-in fixed z-40 ${
+      className={`no-print animate-panel-in fixed z-20 ${
         placement === 'app'
-          ? 'inset-x-3 bottom-[88px] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[360px]'
+          ? 'inset-x-3 bottom-[84px] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[360px]'
           : 'inset-x-3 bottom-4 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[360px]'
       }`}
     >
-      <div className="rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]/96 p-3.5 shadow-[var(--shadow-floating)] backdrop-blur-md">
-        <div className="flex items-start gap-3">
-          <BrandMark className="h-11 w-11 shrink-0 drop-shadow-[0_4px_10px_rgba(15,118,110,0.2)]" />
+      <div className="rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]/96 p-2.5 shadow-[var(--shadow-floating)] backdrop-blur-md sm:p-3.5">
+        {/* Compact single-row bar on mobile (< sm) so it never covers page content */}
+        <div className="flex items-center gap-2.5 sm:items-start sm:gap-3">
+          <BrandMark className="h-9 w-9 shrink-0 drop-shadow-[0_4px_10px_rgba(15,118,110,0.2)] sm:h-11 sm:w-11" />
 
-          <div className="min-w-0 flex-1 pr-5">
+          <div className="min-w-0 flex-1 sm:pr-6">
             <div className="flex items-center gap-1.5">
-              <p className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+              <p className="truncate text-xs font-semibold tracking-tight text-[var(--text-primary)] sm:text-sm">
                 Install OJT Flow
               </p>
-              <span className="rounded-full bg-[var(--status-self-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-self-fg)]">
+              <span className="hidden rounded-full bg-[var(--status-self-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-self-fg)] sm:inline-flex">
                 Offline PWA
               </span>
             </div>
-            <p className="mt-0.5 text-xs leading-snug text-[var(--text-secondary)]">
-              Add to your home screen for 1-tap Time In, offline sync, and full-screen app feel.
+            <p className="truncate text-[11px] leading-snug text-[var(--text-secondary)] sm:mt-0.5 sm:whitespace-normal sm:text-xs">
+              <span className="sm:hidden">1-tap Time In &amp; offline sync</span>
+              <span className="hidden sm:inline">
+                Add to your home screen for 1-tap Time In, offline sync, and full-screen app feel.
+              </span>
             </p>
           </div>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => void handleInstallClick()}
+            disabled={installing}
+            className="min-h-9 shrink-0 px-3 text-xs font-semibold sm:hidden"
+          >
+            {installing ? '…' : showGuide ? 'Hide' : 'Install'}
+          </Button>
 
           <button
             type="button"
             onClick={handleDismiss}
             aria-label="Dismiss install banner"
-            className="pressable hover-surface absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            className="pressable hover-surface inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] sm:absolute sm:right-2 sm:top-2"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-3 hidden items-center gap-2 sm:flex">
           <Button
             type="button"
             size="sm"

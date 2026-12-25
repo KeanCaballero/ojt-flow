@@ -228,7 +228,7 @@ export function DashboardView({
                     <button
                       type="button"
                       onClick={() => setSimOpen(true)}
-                      className="pressable inline-flex items-center gap-1 rounded-full bg-[var(--status-self-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--status-self-fg)] transition-opacity hover:opacity-90"
+                      className="pressable inline-flex min-h-8 items-center gap-1 rounded-full bg-[var(--status-self-bg)] px-3 py-1 text-[11px] font-medium text-[var(--status-self-fg)] transition-opacity hover:opacity-90"
                     >
                       <Calculator className="h-3 w-3" aria-hidden="true" />
                       What-If Forecast

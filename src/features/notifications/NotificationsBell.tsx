@@ -87,7 +87,7 @@ export function NotificationsBell() {
           variant="ghost"
           size="icon"
           aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
-          className="relative"
+          className="relative h-9 w-9 min-h-9 min-w-9 sm:h-11 sm:w-11"
         >
           <Bell className="h-4 w-4" aria-hidden="true" />
           {unreadCount > 0 && (

@@ -92,7 +92,7 @@ function PlacementSwitcher({
         <button
           type="button"
           data-tour="placement-switcher"
-          className="pressable hover-surface inline-flex min-h-11 max-w-[230px] items-center gap-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-left text-xs shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:max-w-[290px]"
+          className="pressable hover-surface inline-flex min-h-10 w-full max-w-full min-w-0 items-center gap-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-left text-xs shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:min-h-11 sm:w-auto sm:max-w-[290px] sm:px-3"
         >
           <span
             className={cn(
@@ -201,7 +201,7 @@ function PlacementSwitcher({
                       onClick={() => onOpenChange(false)}
                       title="Edit placement"
                       aria-label={`Edit ${placement.company_name}`}
-                      className="pressable hover-surface inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                      className="pressable hover-surface inline-flex h-9 w-9 items-center justify-center rounded-[9px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
@@ -456,21 +456,21 @@ export function AppShell({ children }: { children?: ReactNode }) {
               : 'border-[var(--border-hairline)]',
           )}
         >
-          <div className="relative mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3.5 sm:h-16 sm:px-6">
-            <div className="flex min-w-0 items-center gap-2">
+          <div className="relative mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 aria-label="Open side menu"
                 onClick={() => setDrawerOpen(true)}
-                className="h-10 w-10 min-h-10 min-w-10 md:hidden"
+                className="h-9 w-9 min-h-9 min-w-9 shrink-0 md:hidden"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </Button>
               <div
                 className={cn(
-                  'transition-[opacity,transform] duration-200 ease-[var(--ease-out)]',
+                  'min-w-0 flex-1 max-w-[220px] transition-[opacity,transform] duration-200 ease-[var(--ease-out)] sm:flex-none sm:max-w-[290px]',
                   headerCollapsed
                     ? 'pointer-events-none hidden -translate-y-1 opacity-0 sm:block sm:translate-y-0 sm:opacity-100'
                     : 'opacity-100',
@@ -509,7 +509,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               {pageTitle}
             </span>
 
-            <div className="flex items-center gap-1 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setCommandOpen(true)}
@@ -541,6 +541,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 title="Replay quick app tour"
                 aria-label="Open quick app guide"
                 onClick={triggerAppTourReplay}
+                className="h-9 w-9 min-h-9 min-w-9 sm:h-11 sm:w-11"
               >
                 <HelpCircle className="h-4 w-4" aria-hidden="true" />
               </Button>
@@ -550,7 +551,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 size="icon"
                 aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
                 onClick={toggleTheme}
-                className="md:hidden"
+                className="h-9 w-9 min-h-9 min-w-9 md:hidden"
               >
                 {resolvedTheme === 'dark' ? (
                   <Sun className="h-4 w-4" aria-hidden="true" />

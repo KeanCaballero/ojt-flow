@@ -458,7 +458,7 @@ export function JournalPage() {
                     type="button"
                     onClick={() => setVisibility('private')}
                     aria-pressed={visibility === 'private'}
-                    className={`pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    className={`pressable inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                       visibility === 'private'
                         ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
                         : 'text-[var(--text-muted)]'
@@ -471,7 +471,7 @@ export function JournalPage() {
                     type="button"
                     onClick={() => setVisibility('shareable')}
                     aria-pressed={visibility === 'shareable'}
-                    className={`pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    className={`pressable inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                       visibility === 'shareable'
                         ? 'bg-[var(--status-approved-bg)] text-[var(--status-approved-fg)]'
                         : 'text-[var(--text-muted)]'
@@ -610,7 +610,7 @@ export function JournalPage() {
                 </p>
               )}
 
-              <div className="sticky bottom-[60px] z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 rounded-b-[14px] border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:rounded-none sm:border-t-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-1 sm:backdrop-blur-none">
+              <div className="sticky bottom-[82px] z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 rounded-b-[14px] border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:rounded-none sm:border-t-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-1 sm:backdrop-blur-none">
                 <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
                   {existingEntry && (
                     <span className="tabular-nums rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 font-medium text-[var(--text-secondary)]">

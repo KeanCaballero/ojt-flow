@@ -46,14 +46,14 @@ export function TagChipInput({
         {values.map((tag) => (
           <span
             key={tag}
-            className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+            className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-subtle)] pl-3 pr-1.5 py-1 text-xs font-medium text-[var(--text-primary)]"
           >
             {tag}
             <button
               type="button"
               onClick={() => removeTag(tag)}
               aria-label={`Remove ${tag}`}
-              className="rounded-full p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
             >
               <X className="h-3 w-3" aria-hidden="true" />
             </button>
@@ -88,9 +88,9 @@ export function TagChipInput({
               key={s}
               type="button"
               onClick={() => addTag(s)}
-              className="pressable inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
+              className="pressable inline-flex min-h-9 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
             >
-              <Plus className="h-2.5 w-2.5" aria-hidden="true" />
+              <Plus className="h-3 w-3" aria-hidden="true" />
               {s}
             </button>
           ))}

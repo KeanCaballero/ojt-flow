@@ -275,22 +275,27 @@ export function OrgHubPage() {
       ) : !activeOrg ? (
         <Card>
           <CardContent className="space-y-5 p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex min-w-0 flex-1 items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[var(--status-self-bg)] text-[var(--status-self-fg)]">
                   <Building2 className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-base font-semibold text-[var(--text-primary)]">
-                    You are currently in Personal Mode
-                  </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-base font-semibold text-[var(--text-primary)]">
+                      You are currently in Personal Mode
+                    </p>
+                    <span className="shrink-0 rounded-full bg-[var(--status-self-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--status-self-fg)] sm:hidden">
+                      Private by default
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
                     Personal Mode works forever without a company account. Connect an organization
                     only when your host company uses OJT Flow for verification or QR kiosks.
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--status-self-fg)]">
+              <span className="hidden shrink-0 rounded-full bg-[var(--status-self-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--status-self-fg)] sm:inline-flex">
                 Private by default
               </span>
             </div>

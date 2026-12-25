@@ -251,9 +251,8 @@ export function AppTour() {
     }
   } else {
     cardStyle = {
-      top: '50%',
-      left: '50%',
-      transform: 'translate(-50%, -50%)',
+      top: Math.max(margin, Math.round((vh - safeHeight) / 2)),
+      left: Math.max(margin, Math.round((vw - cardWidth) / 2)),
       width: cardWidth,
     };
   }
@@ -314,7 +313,7 @@ export function AppTour() {
             type="button"
             onClick={closeTour}
             aria-label="Skip app tour"
-            className="pressable hover-surface inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            className="pressable hover-surface inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
